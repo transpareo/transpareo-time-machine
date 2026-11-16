@@ -10,6 +10,23 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- The renderer reads the events file in the shape the
+  platform writes next, and keeps reading every shape
+  already signed. An event's note comes as schema.org
+  texts in their languages (`schema:inLanguage`,
+  `schema:text`) or as the JSON-LD language array of
+  earlier files, and shows in the reader's language, else
+  English, else the first language given. An event's
+  version number comes as a string of digits or a JSON
+  number, and either opens the version the event
+  published. Each event's own signature, under
+  `transpareo:signature` or in an earlier file's `proof`
+  array, stays in the raw record; the document's
+  signature covers it. The seeded feeds are written in the
+  new shape.
+
 ## [2.30.0] - 2026-11-15
 
 ### Changed

@@ -21,6 +21,7 @@
  */
 
 import type { ManifestSignature } from '@/archive'
+import type { SnapshotLocalizedText } from '@/types'
 
 export type EpcisAction = 'OBSERVE' | 'ADD' | 'DELETE'
 
@@ -54,11 +55,22 @@ export interface EpcisObjectEvent {
 
   // OpenEPCIS DPP-core + transpareo: extensions are
   // pass-through. Notable keys we read:
-  //   transpareo:dppEventId, join key back to DppEvent.id
-  //   transpareo:scope     , sub-categorisation of
-  //                           coarse bizStep (e.g. repair)
-  //   schema:description   , the brand's note, a JSON-LD
-  //                           language array
+  //   transpareo:dppEventId    join key back to DppEvent.id
+  //   transpareo:scope         sub-categorisation of coarse
+  //                            bizStep (e.g. repair)
+  //   transpareo:versionNumber the version the event
+  //                            published, a string of digits
+  //                            (a JSON number in files signed
+  //                            before); see eventVersion
+  //   schema:description       the brand's note, schema.org
+  //                            texts in their languages (a
+  //                            JSON-LD language array in files
+  //                            signed before); see eventNote
+  // Each event also carries its own platform signature,
+  // under `transpareo:signature` (a `proof` array in files
+  // signed before), for a consumer that takes one event out
+  // of the file. The renderer reads the whole document, whose
+  // signature covers it, and shows it only in the raw record.
   readonly [extension: string]: unknown
 }
 
@@ -85,15 +97,11 @@ export interface EpcisDocument {
   // Transpareo platform key. The key is namespaced
   // (`transpareo:signature`) so the file validates against the
   // EPCIS 2.0 schema, whose document propertyNames reject a
-  // bare `signature`. Same single-signature scheme as the
-  // manifest, so the SPA verifies it with
-  // verifyManifestSignature. The platform also signs each
-  // ObjectEvent individually under the same key (a `proof`
-  // array per event) for consumers pulling one event out of
-  // the bundle; the renderer reads the whole document, so the
-  // document-level signature is the relevant check and the
-  // per-event proofs ride along inside the signed body.
-  // Absent on unsigned feeds, which the verifier tolerates.
+  // bare `signature`. It uses the manifest's scheme, so the
+  // SPA verifies it with verifyManifestSignature. Each
+  // event's own signature sits inside the signed body, so
+  // this one covers it. Absent on unsigned feeds, which the
+  // verifier tolerates.
   readonly 'transpareo:signature'?: ManifestSignature
 
   // Older feeds carried the signature under the bare
@@ -111,6 +119,58 @@ export interface EpcisDocument {
 export function eventTime(occurredAt: string): number {
   const t = new Date(occurredAt).getTime()
   return Number.isNaN(t) ? 0 : t
+}
+
+// The version an event published, as the file writes it: a
+// string of digits, or a JSON number in files signed before.
+// Anything else names no version, and the event shows the
+// latest publication at or before it.
+export function eventVersion(value: unknown): number | undefined {
+  if (typeof value === 'number') return value
+  if (typeof value === 'string' && /^\d+$/.test(value)) return Number(value)
+  return undefined
+}
+
+// The two shapes a note's text in one language has been
+// signed in: a schema.org TextObject, written without its
+// `@type` (the EPCIS converter cannot carry a key starting
+// with `@`), and a JSON-LD language literal in files signed
+// before.
+const NOTE_TEXT_KEYS = [
+  ['schema:inLanguage', 'schema:text'],
+  ['@language', '@value']
+] as const
+
+// The brand's note on an event, folded to the locale map
+// snapshot texts use, so every surface resolves it with
+// txLang. The map keeps the file's order, which is by
+// language code, so a reader whose language is missing, and
+// English too, gets the first. A plain string is a note in
+// no language; a list with any entry in neither shape is no
+// note at all.
+export function eventNote(value: unknown): SnapshotLocalizedText | undefined {
+  if (typeof value === 'string') return value === '' ? undefined : value
+  if (!Array.isArray(value) || value.length === 0) return undefined
+  const texts: Array<[string, string]> = []
+  for (const entry of value) {
+    const text = noteText(entry)
+    if (!text) return undefined
+    texts.push(text)
+  }
+  return Object.fromEntries(texts)
+}
+
+function noteText(entry: unknown): [lang: string, text: string] | null {
+  if (!entry || typeof entry !== 'object') return null
+  const fields = entry as Record<string, unknown>
+  for (const [langKey, textKey] of NOTE_TEXT_KEYS) {
+    const lang = fields[langKey]
+    const text = fields[textKey]
+    if (typeof lang === 'string' && typeof text === 'string') {
+      return [lang, text]
+    }
+  }
+  return null
 }
 
 // `shipping` -> `shipping`. `in_progress` -> `in progress`.

@@ -5,24 +5,33 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * The brand's note on an event. The public events file
- * carries it under `schema:description` as a JSON-LD
- * language array, one entry per language the note was
- * written or translated in. The renderer folds it to the
- * reader's language with the usual fallback; the timeline
- * card keeps the event's summary line and shows the note
- * below it, and the event modal shows it under its own
- * heading.
+ * carries it under `schema:description`, one schema.org text
+ * per language the note was written or translated in; files
+ * signed before carry a JSON-LD language array, and stay
+ * published. The renderer folds either to the reader's
+ * language with the usual fallback; the timeline card keeps
+ * the event's summary line and shows the note below it, and
+ * the event modal shows it under its own heading.
  */
 
 import { describe, it, expect, afterEach } from 'vitest'
 import { events, focusedEventId, timelineFeed, timelineState } from '@/state'
+import { locale } from '@/i18n'
 import { eventModalEventId } from '@/components/dpp-event-modal'
 import '@/components/timeline'
 import type { EpcisDocument } from '@/epcis'
 
+const DE = 'Erste Kundenaktivierung erfasst.'
+const EN = 'First customer activation recorded.'
+
 const NOTE = [
-  { '@value': 'Erste Kundenaktivierung erfasst.', '@language': 'de' },
-  { '@value': 'First customer activation recorded.', '@language': 'en' }
+  { 'schema:inLanguage': 'de', 'schema:text': DE },
+  { 'schema:inLanguage': 'en', 'schema:text': EN }
+]
+
+const LANGUAGE_ARRAY = [
+  { '@value': DE, '@language': 'de' },
+  { '@value': EN, '@language': 'en' }
 ]
 
 function feedWith(extensions: Record<string, unknown>): EpcisDocument {
@@ -40,7 +49,7 @@ function feedWith(extensions: Record<string, unknown>): EpcisDocument {
         'transpareo:eventType': 'lifecycle_transition',
         'transpareo:statusFrom': 'placed_on_market',
         'transpareo:statusTo': 'in_use',
-        'transpareo:versionNumber': 3,
+        'transpareo:versionNumber': '3',
         ...extensions
       }]
     }
@@ -65,20 +74,39 @@ function mount(
   return timeline
 }
 
+// The note as the event modal shows it to a reader in the
+// locale given.
+function modalNote(reader: string, note: unknown): Element | null {
+  locale.set(reader)
+  timelineFeed.set(feedWith({ 'schema:description': note }))
+  document.body.append(document.createElement('dpp-event-modal'))
+  eventModalEventId.set('e1')
+  return document.querySelector('.event-modal-description')
+}
+
 afterEach(() => {
   document.body.replaceChildren()
   eventModalEventId.set(null)
   focusedEventId.set(null)
   timelineState.set('hidden')
   timelineFeed.set(null)
+  locale.set('en')
 })
 
 describe('the note on the wire', () => {
-  it('folds the language array to a locale map', () => {
-    expect(parsed({ 'schema:description': NOTE })).toEqual({
-      de: 'Erste Kundenaktivierung erfasst.',
-      en: 'First customer activation recorded.'
-    })
+  const MAP = { de: DE, en: EN }
+
+  it('folds the texts in their languages to a locale map', () => {
+    expect(parsed({ 'schema:description': NOTE })).toEqual(MAP)
+  })
+
+  it('folds the language array of files signed before', () => {
+    expect(parsed({ 'schema:description': LANGUAGE_ARRAY })).toEqual(MAP)
+  })
+
+  it('keeps the languages in the order the file gives', () => {
+    const note = parsed({ 'schema:description': NOTE })
+    expect(Object.keys(note as object)).toEqual(['de', 'en'])
   })
 
   it('reads a note without a language as it stands', () => {
@@ -92,11 +120,17 @@ describe('the note on the wire', () => {
     expect(parsed({ 'transpareo:description': 'Old note' })).toBeUndefined()
   })
 
-  it('drops a value that is no text', () => {
-    expect(parsed({ 'schema:description': 3 })).toBeUndefined()
-    expect(parsed({ 'schema:description': [] })).toBeUndefined()
-    expect(parsed({ 'schema:description': [{ '@value': 'x' }] }))
-      .toBeUndefined()
+  it.each([
+    ['a number', 3],
+    ['an empty text', ''],
+    ['an empty list', []],
+    ['a locale map', { de: 'Erste Charge' }],
+    ['a text with no language', [{ '@value': 'x' }]],
+    ['a schema.org text with no language', [{ 'schema:text': 'x' }]],
+    ['a language with no text', [{ 'schema:inLanguage': 'de' }]],
+    ['one bad entry among good ones', [NOTE[0], { 'schema:text': 'x' }]]
+  ])('drops %s', (_name, note) => {
+    expect(parsed({ 'schema:description': note })).toBeUndefined()
   })
 })
 
@@ -109,6 +143,11 @@ describe.each(['expanded', 'full'] as const)('the %s card', (state) => {
     const lines = body(mount(state, { 'schema:description': NOTE }))
     expect(lines).toHaveLength(2)
     expect(lines[0]).toMatch(/event-summary: .*new lifecycle stage: in use/)
+    expect(lines[1]).toMatch(/event-note: First customer activation/)
+  })
+
+  it('shows a note of a file signed before', () => {
+    const lines = body(mount(state, { 'schema:description': LANGUAGE_ARRAY }))
     expect(lines[1]).toMatch(/event-note: First customer activation/)
   })
 
@@ -145,11 +184,21 @@ describe.each(['expanded', 'full'] as const)('the %s card', (state) => {
 
 describe('the event modal', () => {
   it('shows the note in the reader language', () => {
-    timelineFeed.set(feedWith({ 'schema:description': NOTE }))
-    document.body.append(document.createElement('dpp-event-modal'))
-    eventModalEventId.set('e1')
-    const note = document.querySelector('.event-modal-description')
-    expect(note?.textContent).toBe('First customer activation recorded.')
+    const note = modalNote('en', NOTE)
+    expect(note?.textContent).toBe(EN)
     expect(note?.hasAttribute('lang')).toBe(false)
+  })
+
+  it('shows English to a reader in a missing language', () => {
+    const note = modalNote('fr', NOTE)
+    expect(note?.textContent).toBe(EN)
+    expect(note?.getAttribute('lang')).toBe('en')
+  })
+
+  it('shows the first language when English is missing too', () => {
+    const italian = { 'schema:inLanguage': 'it', 'schema:text': 'Prima.' }
+    const note = modalNote('fr', [NOTE[0], italian])
+    expect(note?.textContent).toBe(DE)
+    expect(note?.getAttribute('lang')).toBe('de')
   })
 })

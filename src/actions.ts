@@ -98,14 +98,15 @@ function verifyManifest(): Promise<ArtefactSignatureState> {
 // Verify the events sidecar's document-level platform
 // signature once and cache the verdict for the page's
 // lifetime. The EPCIS file the timeline is built from
-// carries a single `signature` block (same scheme as the
-// manifest), so the same verifier checks it: JCS-canonical
-// body minus `signature`, SHA-256, Ed25519 under the
-// resolved platform key. Per-event proofs are a publisher
-// convenience for single-event pulls and are not re-checked
-// here; they ride inside the signed document body, so the
-// document signature already covers them. Idempotent: the
-// first call kicks the verify off and later calls are
+// carries one document signature under
+// `transpareo:signature` (a bare `signature` in older
+// files), the manifest's scheme, so the same verifier
+// checks it: JCS-canonical body minus that key, SHA-256,
+// Ed25519 under the resolved platform key. Each event's own
+// signature, there for a consumer that takes one event out,
+// is not re-checked here; it rides inside the signed body,
+// so the document signature already covers it. Idempotent:
+// the first call kicks the verify off and later calls are
 // no-ops.
 //
 // The feed must name this passport before its signature

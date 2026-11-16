@@ -136,10 +136,10 @@ describe('a value in another language', () => {
           epcList: [],
           'transpareo:dppEventId': 'e1',
           'transpareo:eventType': 'published',
-          'transpareo:versionNumber': 2,
+          'transpareo:versionNumber': '2',
           'schema:description': [
-            { '@value': 'de:Neu', '@language': 'de' },
-            { '@value': 'en:Published', '@language': 'en' }
+            { 'schema:inLanguage': 'de', 'schema:text': 'de:Neu' },
+            { 'schema:inLanguage': 'en', 'schema:text': 'en:Published' }
           ]
         }]
       }

@@ -275,13 +275,26 @@ Field notes:
   the proof dialog reports the document's verdict. A
   link into one event waits for the document and its
   verdict, so the page opens on that event. An event's
-  note rides `schema:description` as a JSON-LD language
-  array (`[{ "@value": "...", "@language": "de" }]`, with
-  `schema` bound to `https://schema.org/` in the
-  document's `@context`). The timeline card shows it in
+  note rides `schema:description` as one schema.org text
+  per language, sorted by language code
+  (`{ "schema:inLanguage": "de", "schema:text": "..." }`,
+  with `schema` bound to `https://schema.org/` in the
+  document's `@context`); files signed before carry a
+  JSON-LD language array
+  (`[{ "@value": "...", "@language": "de" }]`), which
+  reads the same. The timeline card shows the note in
   smaller muted type below the event's summary line and
   the event dialog under its own heading, each in the
-  reader's language with the usual fallback.
+  reader's language, else English, else the first
+  language given, marked with its `lang`. An event that
+  published a version names it under
+  `transpareo:versionNumber`, a string of digits (a JSON
+  number in files signed before), and opens that version.
+  Each event also carries its own platform signature
+  under `transpareo:signature` (a `proof` array in files
+  signed before) for a system that takes one event out;
+  the renderer checks the document's signature, which
+  covers it.
 - `dynamicDataUrl` (optional) - the passport's live
   values (state of charge, remaining capacity), which
   change without a new version. The document names its
@@ -1264,8 +1277,9 @@ fixture it:
    authority (issuer + platform) for that run.
 3. Builds each version's snapshot, computes the
    `priorVersionHash` chain, signs the multi-entry proof
-   set, and signs the manifest's version list with the
-   platform key (`scripts/seed/signing.ts`).
+   set, and signs the manifest's version list, each event
+   of the EPCIS feed and the feed itself with the platform
+   key (`scripts/seed/signing.ts`).
 4. Downloads and caches the external fixture images.
 5. Writes the manifest, per-version snapshots, EPCIS
    event feed, branding assets, and Multikey resolution

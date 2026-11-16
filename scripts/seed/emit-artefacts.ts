@@ -1032,11 +1032,12 @@ function buildDynamicData(
 // Production emits this as the only events feed; the
 // renderer-specific fields ride along as `transpareo:*`
 // extensions on each ObjectEvent (eventType,
-// versionNumber, statusFrom/To), and the brand's note
-// rides `schema:description` as a language array. The
-// file names no actor, so actorLabel stays out. The
-// fixtures emit the same shape so dev mirrors
-// production.
+// versionNumber as a string of digits, statusFrom/To),
+// and the brand's note rides `schema:description` as
+// schema.org texts in their languages. Each event carries
+// its own platform signature under `transpareo:signature`.
+// The file names no actor, so actorLabel stays out. The
+// fixtures emit the same shape so dev mirrors production.
 
 export function buildEpcis(
   fixture: Fixture, signer: SnapshotSigner,
@@ -1073,11 +1074,11 @@ export function buildEpcis(
   // reject a bare `signature`. The publishing side signs the
   // sidecar with the same platform-key single-signature scheme
   // as the manifest, so the seed reuses signManifest and the
-  // SPA verifies it with verifyManifestSignature. Per-event
-  // proofs (a publisher convenience for single-event pulls) are
-  // out of scope: the renderer reads the whole document and the
-  // SPA does not re-check them, so the fixtures carry the
-  // document-level signature only.
+  // SPA verifies it with verifyManifestSignature. Each event
+  // is signed first, in the same scheme under the same key,
+  // so a system that takes one event out can check it alone;
+  // the document signature then covers the events and their
+  // signatures, and the SPA checks only the document's.
   //
   // The feed names its passport by the manifest's `code`,
   // under `transpareo:code` beside `epcisBody` and inside the
@@ -1094,7 +1095,7 @@ export function buildEpcis(
         .filter((e) => !eventsById.get(e.dpp_event_id)?.private)
         .map((e) => {
           const rendererEvent = eventsById.get(e.dpp_event_id);
-          return {
+          const event = {
             type: e.type,
             eventID: e.event_id,
             eventTime: e.event_time,
@@ -1110,6 +1111,8 @@ export function buildEpcis(
             'transpareo:dppEventId': e.dpp_event_id,
             ...rendererExtensionsFor(rendererEvent),
           };
+          const signature = signer.signManifest(event);
+          return { ...event, 'transpareo:signature': signature };
         }),
     },
   };
@@ -1128,7 +1131,7 @@ function rendererExtensionsFor(
     'transpareo:eventType': rendererEvent.event_type,
   };
   if (rendererEvent.version != null) {
-    out['transpareo:versionNumber'] = rendererEvent.version;
+    out['transpareo:versionNumber'] = String(rendererEvent.version);
   }
   if (rendererEvent.status_from) {
     out['transpareo:statusFrom'] = rendererEvent.status_from;
@@ -1137,7 +1140,20 @@ function rendererExtensionsFor(
     out['transpareo:statusTo'] = rendererEvent.status_to;
   }
   if (rendererEvent.description) {
-    out['schema:description'] = toWireLocalized(rendererEvent.description);
+    out['schema:description'] = wireNote(rendererEvent.description);
   }
   return out;
+}
+
+// The note as the publisher writes it: one schema.org text
+// per language, sorted by language code, without the
+// `@type` the EPCIS converter cannot carry. A note in no
+// language stays a plain string.
+function wireNote(note: string | Record<string, string>): unknown {
+  if (typeof note === 'string') return note;
+  return Object.entries(note)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([lang, text]) => ({
+      'schema:inLanguage': lang, 'schema:text': text
+    }));
 }

@@ -19,7 +19,7 @@
  */
 import { signal, computed } from '@/reactive/signals'
 import { config } from '@/config'
-import { canonicalStatus, foldLocale, isLanguageArray } from '@/types'
+import { canonicalStatus } from '@/types'
 import type {
   DppEvent, DppProduct, DppSnapshot, EventType, PropertyValue,
 } from '@/types'
@@ -27,7 +27,10 @@ import { withdrawalOf, type Withdrawal } from '@/withdrawal'
 import { snapshotBody } from '@/artefact-detect'
 import * as host from '@/host'
 import type { VersionState } from '@/archive'
-import { eventTime, type EpcisDocument, type EpcisObjectEvent } from '@/epcis'
+import {
+  eventNote, eventTime, eventVersion,
+  type EpcisDocument, type EpcisObjectEvent
+} from '@/epcis'
 import type { ProofEntryResult } from '@/crypto/verify'
 
 // ---- Active archive (manifest is the entry-point
@@ -101,9 +104,10 @@ export const epcisByEventId = computed<
 // EPCIS file, served at `manifest.epcisUrl`), with the
 // renderer-specific fields carried as `transpareo:*`
 // extensions on each ObjectEvent. The brand's note on an
-// event rides `schema:description` as a JSON-LD language
-// array. The file names no actor, so `actorLabel` stays
-// absent.
+// event rides `schema:description`; it and the version
+// number are read in every shape a file has been signed in
+// (see eventNote, eventVersion). The file names no actor,
+// so `actorLabel` stays absent.
 //
 // Filter on `private` is defensive against an issuer
 // mis-publishing a regulator-only event into the
@@ -125,11 +129,11 @@ function epcisToDppEvent(ev: EpcisObjectEvent): DppEvent | null {
   if (typeof id !== 'string' || typeof eventType !== 'string') {
     return null
   }
-  const versionNumber = ev['transpareo:versionNumber']
+  const versionNumber = eventVersion(ev['transpareo:versionNumber'])
   const statusFrom = ev['transpareo:statusFrom']
   const statusTo = ev['transpareo:statusTo']
   const actorLabel = ev['transpareo:actorLabel']
-  const note = ev['schema:description']
+  const description = eventNote(ev['schema:description'])
   return {
     id,
     eventType: eventType as EventType,
@@ -139,14 +143,9 @@ function epcisToDppEvent(ev: EpcisObjectEvent): DppEvent | null {
       ? { statusFrom: canonicalStatus(statusFrom) } : {}),
     ...(typeof statusTo === 'string'
       ? { statusTo: canonicalStatus(statusTo) } : {}),
-    ...(isNote(note) ? { description: foldLocale(note) } : {}),
-    ...(typeof versionNumber === 'number' ? { versionNumber } : {}),
+    ...(description !== undefined ? { description } : {}),
+    ...(versionNumber !== undefined ? { versionNumber } : {})
   }
-}
-
-// A note in its languages, or one written in none.
-function isNote(value: unknown): boolean {
-  return (typeof value === 'string' && value !== '') || isLanguageArray(value)
 }
 
 export const sortedEvents = computed<ReadonlyArray<DppEvent>>(

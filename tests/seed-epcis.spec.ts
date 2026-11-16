@@ -10,7 +10,10 @@
  * passport its manifest is for, so the feed of every
  * manifest fixture passes that check for its own code,
  * fails it for another, and fails its signature once
- * relabelled for another passport.
+ * relabelled for another passport. Its events are written as
+ * the publisher writes them: each signed on its own, each
+ * version a string of digits, each note schema.org texts in
+ * their languages.
  */
 import { readdirSync, readFileSync } from 'node:fs'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
@@ -27,6 +30,7 @@ import * as host from '../src/host'
 import { events, eventsProofState, resetBootState } from '../src/state'
 import { ensureEventsVerified, resetVerifyCaches } from '../src/actions'
 import { forgetKeyDocuments } from '../src/crypto/did-web'
+import { verifyManifestSignature } from '../src/crypto/verify'
 import type { DppManifest } from '../src/archive'
 import type { EpcisDocument } from '../src/epcis'
 
@@ -62,6 +66,17 @@ async function judge(doc: EpcisDocument, code: string): Promise<unknown> {
     expect(eventsProofState.peek()).not.toBe('pending')
   })
   return eventsProofState.peek()
+}
+
+// What in a value the EPCIS converter cannot carry, by
+// path: a key starting with `@`, and a number.
+function unconvertible(value: unknown, path = ''): string[] {
+  if (typeof value === 'number') return [path]
+  if (!value || typeof value !== 'object') return []
+  return Object.entries(value).flatMap(([key, v]) => [
+    ...(key.startsWith('@') ? [`${path}/${key}`] : []),
+    ...unconvertible(v, `${path}/${key}`)
+  ])
 }
 
 async function serveKeys(input: RequestInfo | URL): Promise<Response> {
@@ -106,10 +121,11 @@ describe.each(fixtures)('the seeded feed of $id', (fixture) => {
     ])
   })
 
-  // Each event's note rides `schema:description` as a
-  // language array sorted by language, as the publisher
-  // writes it, under a prefix declared beside `transpareo`.
-  it('carries each note as a language array', async () => {
+  // Each event's note rides `schema:description` as one
+  // schema.org text per language, sorted by language, as the
+  // publisher writes it, under a prefix declared beside
+  // `transpareo`.
+  it('carries each note as texts in their languages', async () => {
     const feed = await seededFeed(fixture)
     expect(feed['@context'][1]).toEqual({
       schema: 'https://schema.org/',
@@ -119,15 +135,49 @@ describe.each(fixtures)('the seeded feed of $id', (fixture) => {
     for (const ev of feed.epcisBody.eventList) {
       const note = notes.get(String(ev['transpareo:dppEventId']))
       const wire = ev['schema:description'] as
-        Array<{ '@value': string, '@language': string }> | undefined
+        Array<Record<string, string>> | undefined
       if (!note) {
         expect(wire).toBeUndefined()
         continue
       }
-      const langs = wire!.map((e) => e['@language'])
-      const texts = wire!.map((e) => [e['@language'], e['@value']])
+      const langs = wire!.map((e) => e['schema:inLanguage'])
+      const texts = wire!.map((e) => [e['schema:inLanguage'], e['schema:text']])
+      for (const entry of wire!) {
+        expect(Object.keys(entry)).toEqual(['schema:inLanguage', 'schema:text'])
+      }
       expect(langs).toEqual([...langs].sort())
       expect(Object.fromEntries(texts)).toEqual(note)
+    }
+  })
+
+  // The EPCIS converter turns a key starting with `@` into an
+  // element name and drops an extension whose value is a
+  // number, so an event carries neither.
+  it('writes each event in what the converter reads', async () => {
+    const feed = await seededFeed(fixture)
+    for (const ev of feed.epcisBody.eventList) {
+      expect(unconvertible(ev)).toEqual([])
+    }
+  })
+
+  it('writes each version as a string of digits', async () => {
+    const feed = await seededFeed(fixture)
+    const versions = new Map(fixture.events.map((e) => [e.id, e.version]))
+    for (const ev of feed.epcisBody.eventList) {
+      const version = versions.get(String(ev['transpareo:dppEventId']))
+      const wire = ev['transpareo:versionNumber']
+      expect(wire).toBe(version == null ? undefined : String(version))
+    }
+  })
+
+  // Each event carries its own signature, so a system that
+  // takes one event out can check it alone.
+  it('signs each event on its own', async () => {
+    const feed = await seededFeed(fixture)
+    for (const ev of feed.epcisBody.eventList) {
+      expect(ev).not.toHaveProperty('proof')
+      expect(await verifyManifestSignature({ ...ev }))
+        .toMatchObject({ status: 'verified' })
     }
   })
 
@@ -136,6 +186,10 @@ describe.each(fixtures)('the seeded feed of $id', (fixture) => {
     expect(await judge(feed, fixture.code))
       .toMatchObject({ status: 'verified' })
     expect(events()).not.toEqual([])
+    const versions = new Map(fixture.events.map((e) => [e.id, e.version]))
+    for (const e of events()) {
+      expect(e.versionNumber).toBe(versions.get(e.id))
+    }
   })
 
   it('fails the SPA check for another passport', async () => {
