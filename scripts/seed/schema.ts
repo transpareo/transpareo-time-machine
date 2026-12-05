@@ -10,6 +10,9 @@
  * aborts the generator with a precise "at `...`:" path.
  */
 
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { parse as parseYaml } from 'yaml';
 import { z } from 'zod';
 import { DOCUMENT_TYPES } from '../../src/document-types.ts';
 
@@ -311,11 +314,17 @@ const Regulation = z.enum([
 ]);
 
 // Top-level fixture document.
+// A fixture id: kebab-case, so it is safe in a path.
+const FIXTURE_ID = /^[a-z0-9-]+$/;
+
 export const FixtureSchema = z.object({
   schema_version: z.literal(1),
-  id: z.string().regex(/^[a-z0-9-]+$/, {
+  id: z.string().regex(FIXTURE_ID, {
     message: 'id must be kebab-case (a-z, 0-9, -)',
   }),
+  // The fixture this one copies (see fixtureSource), kept so
+  // the seed reads the base's component library.
+  extends: z.string().regex(FIXTURE_ID).optional(),
   // Interpolated into filesystem paths (public/<id>/dpp/<code>/
   // and the keys/ dir), so constrain it to a safe charset:
   // no path separators and no `.` means `..` can't escape.
@@ -335,6 +344,13 @@ export const FixtureSchema = z.object({
   // `publication: single-snapshot`.
   proof_suite: z.enum(['eddsa-jcs-2022', 'ecdsa-sd-2023', 'none'])
     .default('eddsa-jcs-2022'),
+  // The curve an ecdsa-sd-2023 fixture signs on. P-256 (the
+  // default) signs the credentials on P-256 and the whole
+  // documents (manifest, events, live data) on Ed25519 under
+  // eddsa-jcs-2022, as passports published before P-384
+  // carry them; P-384 signs both on P-384, the whole
+  // documents under ecdsa-jcs-2019.
+  curve: z.enum(['P-256', 'P-384']).default('P-256'),
   // How the DPP is published. 'manifest' (the default)
   // emits the full artefact set (manifest, per-version
   // snapshots, EPCIS); 'single-snapshot' emits one frozen
@@ -467,6 +483,36 @@ export const FixtureSchema = z.object({
         + '(an unsigned manifest set is not a supported shape)',
     });
   }
+  if (f.curve === 'P-384' && f.proof_suite !== 'ecdsa-sd-2023') {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['curve'],
+      message: 'curve P-384 requires proof_suite: ecdsa-sd-2023',
+    });
+  }
 });
 
 export type Fixture = z.infer<typeof FixtureSchema>;
+
+// A fixture file's YAML as the schema reads it. A file that
+// names `extends: <id>` takes every top-level field of
+// `<id>.yml` in the same directory and overrides the ones it
+// sets itself, so a sample signed another way needs only its
+// own id, code and curve. One level: a base never extends.
+export function fixtureSource(dir: string, file: string): unknown {
+  const own = readYaml(dir, file);
+  const base = own.extends;
+  if (base === undefined) return own;
+  if (typeof base !== 'string' || !FIXTURE_ID.test(base)) {
+    throw new Error(`${file}: extends '${String(base)}' is no fixture id`);
+  }
+  const inherited = readYaml(dir, `${base}.yml`);
+  if (inherited.extends !== undefined) {
+    throw new Error(`${file}: base '${base}' extends a fixture itself`);
+  }
+  return { ...inherited, ...own };
+}
+
+function readYaml(dir: string, file: string): Record<string, unknown> {
+  return parseYaml(readFileSync(join(dir, file), 'utf8'));
+}

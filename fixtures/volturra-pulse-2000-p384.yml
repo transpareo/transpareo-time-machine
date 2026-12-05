@@ -1,0 +1,11 @@
+# The Volturra passport again, signed on P-384: both
+# credential proofs under ecdsa-sd-2023 on P-384 keys, and
+# the manifest, the events and the live data under
+# ecdsa-jcs-2019. Beside the original, signed on P-256 with
+# Ed25519 documents, it shows a passport on each curve
+# verifying. Every other field comes from the base.
+schema_version: 1
+extends: volturra-pulse-2000
+id: volturra-pulse-2000-p384
+code: demo-2026-b384
+curve: P-384

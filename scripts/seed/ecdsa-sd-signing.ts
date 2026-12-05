@@ -7,8 +7,10 @@
  * a W3C Verifiable Credential (every node gets a stable
  * @id, so it canonicalizes with no blank nodes) and issues
  * TWO selective-disclosure derived proofs over it, one per
- * fixed demo P-256 key: the issuer's, then the platform's
- * counter-signature, matching production. The demo discloses
+ * demo key on the fixture's curve: the issuer's, then the
+ * platform's counter-signature, matching production. On
+ * P-384 every hash is SHA-384 and the proof-scoped key is on
+ * P-384 too, as the platform writes it. The demo discloses
  * every field, so each derived view is all-mandatory (no
  * withheld tiers yet); the renderer verifies each proof
  * against the key its verificationMethod resolves to.
@@ -27,6 +29,7 @@ import { webcrypto } from 'node:crypto';
 import { canonicalize } from '../../src/crypto/rdfc.ts';
 import { encodeBase64url } from '../../src/crypto/base64url.ts';
 import { encodeMultibaseBase58 } from '../../src/crypto/multibase.ts';
+import { p384Jwk } from './signing.ts';
 
 // The renderer's own context copies, so the seed and the
 // renderer canonicalize identically. A credential names the
@@ -57,16 +60,42 @@ const PLATFORM_JWK: webcrypto.JsonWebKey = {
   y: '8sPwLZZKmyuP2RY0bufb2laLwlcFKMlLj-S_AjDdEVM',
 };
 
-const P256_MULTIKEY_PREFIX = Uint8Array.of(0x80, 0x24);
+export type SdCurve = 'P-256' | 'P-384';
+
+// Per curve: the Multikey prefix, the coordinate size, the
+// hash every step of the suite takes, the key file suffix
+// and the demo keys (issuer, platform). The P-256 keys are
+// the fixed ones above; the P-384 ones derive from the
+// seed's fixed namespace (see signing.ts).
+interface SdCurveFacts {
+  readonly prefix: readonly [number, number];
+  readonly size: number;
+  readonly hash: 'SHA-256' | 'SHA-384';
+  readonly file: string;
+  keys(handle: string): [webcrypto.JsonWebKey, webcrypto.JsonWebKey];
+}
+
+const CURVES: Readonly<Record<SdCurve, SdCurveFacts>> = {
+  'P-256': {
+    prefix: [0x80, 0x24], size: 32, hash: 'SHA-256', file: 'p256',
+    keys: () => [ISSUER_JWK, PLATFORM_JWK],
+  },
+  'P-384': {
+    prefix: [0x81, 0x24], size: 48, hash: 'SHA-384', file: 'p384',
+    keys: (handle) => [
+      p384Jwk(`${handle}:issuer`), p384Jwk('transpareo:platform'),
+    ],
+  },
+};
 
 export interface EcdsaSdIssuer {
   // The proof-carrying credential for one snapshot body.
   issue(body: Record<string, unknown>): Promise<Record<string, unknown>>;
 }
 
-// Mirrors the eddsa-jcs signer: writes each authority's P-256
-// key resolution doc under keys/, and every proof points at
-// its own with a relative verificationMethod the SPA fetches
+// Mirrors the eddsa-jcs signer: writes each authority's key
+// resolution doc under keys/, and every proof points at its
+// own with a relative verificationMethod the SPA fetches
 // from the fixture tree (no did:web needed for the demo).
 export async function buildEcdsaSdIssuer(
   publicDir: string,
@@ -75,14 +104,18 @@ export async function buildEcdsaSdIssuer(
   createdAt: string,
   issuerDid: string,
   platformDid: string,
+  curve: SdCurve = 'P-256',
 ): Promise<EcdsaSdIssuer> {
+  const { file, keys } = CURVES[curve];
+  const [issuerJwk, platformJwk] = keys(issuerHandle);
   const authorities = [
     await setupAuthority(
-      ISSUER_JWK, publicDir, issuerHandle, code, 'issuer-p256.json', issuerDid,
+      issuerJwk, curve, publicDir, issuerHandle, code,
+      `issuer-${file}.json`, issuerDid,
     ),
     await setupAuthority(
-      PLATFORM_JWK, publicDir, issuerHandle, code, 'platform-p256.json',
-      platformDid,
+      platformJwk, curve, publicDir, issuerHandle, code,
+      `platform-${file}.json`, platformDid,
     ),
   ];
 
@@ -95,7 +128,7 @@ export async function buildEcdsaSdIssuer(
       // one per authority key: issuer, then platform.
       const proof = await Promise.all(
         authorities.map((a) => deriveAllMandatory(
-          vc, a.key, a.verificationMethod, createdAt,
+          vc, a.key, curve, a.verificationMethod, createdAt,
         )),
       );
       return { ...vc, proof };
@@ -108,26 +141,26 @@ interface Authority {
   readonly verificationMethod: string;
 }
 
-// Import an authority's P-256 key, write its Multikey
-// resolution doc under keys/, and return the signing key +
-// the relative verificationMethod its proofs point at.
+// Import an authority's key, write its Multikey resolution
+// doc under keys/, and return the signing key + the
+// relative verificationMethod its proofs point at.
 async function setupAuthority(
   jwk: webcrypto.JsonWebKey,
+  curve: SdCurve,
   publicDir: string,
   issuerHandle: string,
   code: string,
   fileName: string,
   controllerDid: string,
 ): Promise<Authority> {
-  const key = await subtle.importKey(
-    'jwk', jwk, { name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign'],
-  );
+  const algorithm = { name: 'ECDSA', namedCurve: curve };
+  const key = await subtle.importKey('jwk', jwk, algorithm, true, ['sign']);
   const pub = await subtle.importKey(
-    'jwk', { kty: 'EC', crv: 'P-256', x: jwk.x, y: jwk.y },
-    { name: 'ECDSA', namedCurve: 'P-256' }, true, ['verify'],
+    'jwk', { kty: 'EC', crv: curve, x: jwk.x, y: jwk.y },
+    algorithm, true, ['verify'],
   );
   const multikey = multikeyOf(
-    new Uint8Array(await subtle.exportKey('raw', pub)),
+    new Uint8Array(await subtle.exportKey('raw', pub)), curve,
   );
   const verificationMethod = `/${issuerHandle}/dpp/${code}/keys/${fileName}`;
   const dir = join(publicDir, issuerHandle, 'dpp', code, 'keys');
@@ -278,9 +311,10 @@ function stringifyDecimals(value: unknown): unknown {
 const DERIVED_TAG = [0xd9, 0x5d, 0x01];
 
 async function deriveAllMandatory(
-  vc: Record<string, unknown>, issuerKey: CryptoKey,
+  vc: Record<string, unknown>, issuerKey: CryptoKey, curve: SdCurve,
   verificationMethod: string, createdAt: string,
 ): Promise<Record<string, unknown>> {
+  const { hash } = CURVES[curve];
   const contexts = { contexts: DPP_CONTEXTS };
   const options = {
     type: 'DataIntegrityProof',
@@ -290,23 +324,23 @@ async function deriveAllMandatory(
     proofPurpose: 'assertionMethod',
   };
   const proofConfig = { '@context': vc['@context'], ...options };
-  const proofHash = await sha256(utf8(
+  const proofHash = await digest(hash, utf8(
     (await canonicalize(proofConfig, contexts)).join(''),
   ));
 
   const nquads = await canonicalize(vc, contexts);
-  const mandatoryHash = await sha256(utf8(nquads.join('')));
+  const mandatoryHash = await digest(hash, utf8(nquads.join('')));
 
   // A proof-scoped key still binds the base signature even
   // when nothing is selectively disclosed.
   const scoped = await subtle.generateKey(
-    { name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'],
+    { name: 'ECDSA', namedCurve: curve }, true, ['sign', 'verify'],
   );
   const scopedMultikey = multikeyOf(
-    new Uint8Array(await subtle.exportKey('raw', scoped.publicKey)),
+    new Uint8Array(await subtle.exportKey('raw', scoped.publicKey)), curve,
   );
   const baseSignature = await sign(
-    issuerKey, concat(proofHash, scopedMultikey, mandatoryHash),
+    issuerKey, hash, concat(proofHash, scopedMultikey, mandatoryHash),
   );
   const mandatoryIndexes = nquads.map((_, i) => i);
   const proofValue = encodeDerived(
@@ -344,24 +378,26 @@ const cborMapEmpty = (): number[] => head(5, 0);
 
 // ─── crypto helpers ─────────────────────────────────
 
-function multikeyOf(uncompressed: Uint8Array): Uint8Array {
-  const compressed = new Uint8Array(33);
-  compressed[0] = (uncompressed[64] & 1) === 1 ? 0x03 : 0x02;
-  compressed.set(uncompressed.subarray(1, 33), 1);
-  const out = new Uint8Array(35);
-  out.set(P256_MULTIKEY_PREFIX, 0);
-  out.set(compressed, 2);
-  return out;
+// The curve's prefix, then the compressed point: the parity
+// of Y as 0x02 or 0x03, then X.
+function multikeyOf(uncompressed: Uint8Array, curve: SdCurve): Uint8Array {
+  const { prefix, size } = CURVES[curve];
+  const parity = (uncompressed[2 * size] & 1) === 1 ? 0x03 : 0x02;
+  return Uint8Array.from([
+    ...prefix, parity, ...uncompressed.subarray(1, 1 + size),
+  ]);
 }
 
-async function sign(key: CryptoKey, message: Uint8Array): Promise<Uint8Array> {
+async function sign(
+  key: CryptoKey, hash: string, message: Uint8Array,
+): Promise<Uint8Array> {
   return new Uint8Array(await subtle.sign(
-    { name: 'ECDSA', hash: 'SHA-256' }, key, message,
+    { name: 'ECDSA', hash }, key, message,
   ));
 }
 
-async function sha256(bytes: Uint8Array): Promise<Uint8Array> {
-  return new Uint8Array(await subtle.digest('SHA-256', bytes));
+async function digest(hash: string, bytes: Uint8Array): Promise<Uint8Array> {
+  return new Uint8Array(await subtle.digest(hash, bytes));
 }
 
 function concat(...parts: Uint8Array[]): Uint8Array {

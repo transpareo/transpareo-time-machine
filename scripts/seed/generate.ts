@@ -4,12 +4,13 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * `npm run seed` entry point. Glob every fixture YAML
- * in `fixtures/`, validate it against the zod schema,
- * download any images it references into
- * `public/fixtures/<id>/`, then emit the matching
- * TypeScript into `src/fixtures/_generated/<id>/`.
+ * in `fixtures/` (a file naming `extends:` takes its
+ * base's fields, see fixtureSource), validate it against
+ * the zod schema, download any images it references into
+ * `public/fixtures/<id>/`, then write the signed artefacts
+ * under `public/<id>/`.
  *
- * Idempotent, cached images stay, generated TS is
+ * Idempotent, cached images stay, artefacts are
  * overwritten. Validation failure exits non-zero with
  * a precise location ("at `snapshots[2].images[1]`:
  * unknown image key 'lifestyle-c'").
@@ -20,9 +21,8 @@
 
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { parse as parseYaml } from 'yaml';
 import { z } from 'zod';
-import { FixtureSchema, type Fixture } from './schema.ts';
+import { FixtureSchema, fixtureSource, type Fixture } from './schema.ts';
 import { copyAsset, downloadImage } from './download-images.ts';
 import {
   emitFixture,
@@ -48,14 +48,16 @@ async function main(): Promise<void> {
   }
 
   for (const file of yamlFiles) {
-    const path = join(FIXTURES_DIR, file);
     console.log(`seeding ${file}`);
-    const fixture = await load(path);
+    const fixture = load(file);
     const images = await fetchImages(fixture);
     const branding = await fetchBranding(fixture);
 
     // An unsigned fixture gets no signer at all, so no
-    // keys/ documents land next to its artefacts either.
+    // keys/ documents land next to its artefacts either. A
+    // P-384 fixture signs its whole documents on P-384 under
+    // ecdsa-jcs-2019; every other on Ed25519 under
+    // eddsa-jcs-2022.
     const signer = fixture.proof_suite === 'none'
       ? undefined
       : await buildSnapshotSigner(
@@ -63,15 +65,16 @@ async function main(): Promise<void> {
           fixture.id,
           fixture.code,
           fixture.published_at,
+          fixture.curve === 'P-384' ? 'P-384' : 'Ed25519',
         );
-    // The manifest + EPCIS keep the platform's eddsa-jcs
-    // signature; only ecdsa-sd fixtures also get a P-256
-    // issuer that wraps each snapshot as a Verifiable
+    // Only ecdsa-sd fixtures also get an issuer on their
+    // curve that wraps each snapshot as a Verifiable
     // Credential.
     const ecdsaIssuer = fixture.proof_suite === 'ecdsa-sd-2023'
       ? await buildEcdsaSdIssuer(
           PUBLIC_DIR, fixture.id, fixture.code,
           fixture.published_at, fixture.issuer.did, fixture.platform.did,
+          fixture.curve,
         )
       : undefined;
     const out = await emitFixture(
@@ -81,15 +84,14 @@ async function main(): Promise<void> {
   }
 }
 
-async function load(path: string): Promise<Fixture> {
-  const raw = parseYaml(await readFile(path, 'utf8'));
+function load(file: string): Fixture {
   try {
-    return FixtureSchema.parse(raw);
+    return FixtureSchema.parse(fixtureSource(FIXTURES_DIR, file));
   } catch (err) {
     if (err instanceof z.ZodError) {
       const issues = err.issues.map((i) =>
         `  at \`${i.path.join('.')}\`: ${i.message}`).join('\n');
-      console.error(`${path}: schema validation failed:\n${issues}`);
+      console.error(`${file}: schema validation failed:\n${issues}`);
       process.exit(1);
     }
     throw err;

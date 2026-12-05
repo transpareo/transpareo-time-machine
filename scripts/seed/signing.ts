@@ -5,19 +5,21 @@
  *
  * Seed-side proof signer. Per fixture run:
  *
- *   1. Derive two Ed25519 keypairs (issuer authority
- *      and platform authority) from fixed seed constants,
- *      so every seed run and every redeploy emits
- *      byte-identical signed fixtures (see SEED_NAMESPACE
- *      for why that matters). The keys are demo-only and
- *      not checked in.
+ *   1. Derive two keypairs (issuer authority and platform
+ *      authority) from fixed seed constants, on Ed25519 or,
+ *      for a P-384 fixture, on P-384, so every seed run and
+ *      every redeploy signs under the same keys (see
+ *      SEED_NAMESPACE for why that matters). The keys are
+ *      demo-only and not checked in.
  *
- *   2. For each snapshot, build a 5-entry W3C
- *      eddsa-jcs-2022 proof set: three entries point at
+ *   2. For each snapshot, build a 5-entry W3C proof set in
+ *      the curve's JCS suite (eddsa-jcs-2022 on Ed25519,
+ *      ecdsa-jcs-2019 on P-384): three entries point at
  *      issuer verificationMethod URLs, two at platform
  *      URLs. Each entry is signed independently over
- *      hashData = SHA-256(JCS(proofConfig)) ||
- *      SHA-256(JCS(snapshot minus proof)), where the
+ *      hashData = H(JCS(proofConfig)) ||
+ *      H(JCS(snapshot minus proof)), H being SHA-256 on
+ *      Ed25519 and SHA-384 on P-384, where the
  *      proofConfig carries that entry's verificationMethod
  *      and the snapshot's @context (see
  *      src/crypto/eddsa-jcs). The three issuer entries
@@ -42,7 +44,8 @@
  */
 
 import {
-  createPrivateKey, createPublicKey, sign, createHash, type KeyObject,
+  createECDH, createPrivateKey, createPublicKey, sign, createHash,
+  type JsonWebKey, type KeyObject,
 } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -50,12 +53,14 @@ import { join } from 'node:path';
 import { canonicalize } from '../../src/crypto/jcs.ts';
 import { encodeMultibaseBase58 } from '../../src/crypto/multibase.ts';
 import {
-  proofConfig, unsecuredDocument, EDDSA_JCS_2022,
+  proofConfig, unsecuredDocument, ECDSA_JCS_2019, EDDSA_JCS_2022,
 } from '../../src/crypto/eddsa-jcs.ts';
+
+type JcsSuite = typeof EDDSA_JCS_2022 | typeof ECDSA_JCS_2019;
 
 export interface ProofEntry {
   readonly type: 'DataIntegrityProof';
-  readonly cryptosuite: 'eddsa-jcs-2022';
+  readonly cryptosuite: JcsSuite;
   readonly created: string;
   readonly proofPurpose: 'assertionMethod';
   readonly verificationMethod: string;
@@ -67,7 +72,7 @@ export interface ProofEntry {
 // order mirrors a ProofEntry minus the alias multiplicity.
 export interface ManifestProof {
   readonly type: 'DataIntegrityProof';
-  readonly cryptosuite: 'eddsa-jcs-2022';
+  readonly cryptosuite: JcsSuite;
   readonly created: string;
   readonly verificationMethod: string;
   readonly proofPurpose: 'assertionMethod';
@@ -76,6 +81,9 @@ export interface ManifestProof {
 
 // Ed25519 multikey prefix: 0xed 0x01 + 32-byte raw key.
 const ED25519_MULTIKEY_PREFIX = new Uint8Array([0xed, 0x01]);
+
+// P-384 multikey prefix: 0x81 0x24 + 49-byte compressed point.
+const P384_MULTIKEY_PREFIX = new Uint8Array([0x81, 0x24]);
 
 // PKCS#8 DER header for an Ed25519 private key (RFC 8410):
 // the fixed ASN.1 prefix, then the 32-byte seed. Lets a
@@ -96,14 +104,55 @@ export interface SnapshotSigner {
   signManifest(manifest: Record<string, unknown>): ManifestProof;
 }
 
+// The curve the seed signs whole documents on.
+export type DocumentCurve = 'Ed25519' | 'P-384';
+
+// How one curve signs a whole document: the JCS suite it
+// names, the hash that suite takes on it, its keys and its
+// raw signature.
+interface DocumentAlgorithm {
+  readonly suite: JcsSuite;
+  readonly hash: 'sha256' | 'sha384';
+  derive(authorityId: string): AuthorityKey;
+  sign(key: KeyObject, message: Uint8Array): Uint8Array;
+}
+
+const ALGORITHMS: Readonly<Record<DocumentCurve, DocumentAlgorithm>> = {
+  'Ed25519': {
+    suite: EDDSA_JCS_2022,
+    hash: 'sha256',
+    derive: deriveAuthorityKey,
+
+    // Node's sign(null, ...) for Ed25519 uses the message
+    // bytes directly (no pre-hashing pass), which is what
+    // crypto.subtle.verify expects on the browser side.
+    sign: (key, message) => new Uint8Array(sign(null, message, key)),
+  },
+  'P-384': {
+    suite: ECDSA_JCS_2019,
+    hash: 'sha384',
+    derive: deriveP384Key,
+
+    // ECDSA over the SHA-384 of the message, as raw r and s
+    // (96 bytes), the form the suite and WebCrypto take.
+    sign: (key, message) => new Uint8Array(
+      sign('sha384', message, { key, dsaEncoding: 'ieee-p1363' }),
+    ),
+  },
+};
+
 export async function buildSnapshotSigner(
   publicDir: string,
   issuerHandle: string,
   code: string,
   createdAt: string,
+  curve: DocumentCurve = 'Ed25519',
 ): Promise<SnapshotSigner> {
-  const issuer = deriveAuthorityKey(`${issuerHandle}:issuer`);
-  const platform = deriveAuthorityKey('transpareo:platform');
+  const algorithm = ALGORITHMS[curve];
+  const issuer = algorithm.derive(`${issuerHandle}:issuer`);
+  const platform = algorithm.derive('transpareo:platform');
+  const hash = (value: unknown): Uint8Array =>
+    digest(algorithm.hash, canonicalize(value));
 
   await writeResolutionDocs(
     publicDir, issuerHandle, code, issuer, platform,
@@ -114,12 +163,12 @@ export async function buildSnapshotSigner(
 
   return {
     signSnapshot(snapshot: Record<string, unknown>): ProofEntry[] {
-      // One eddsa-jcs-2022 signature per alias: each binds
-      // its own verificationMethod through the proof config,
-      // so the three issuer aliases and two platform aliases
-      // all carry distinct signatures over a shared document
+      // One signature per alias: each binds its own
+      // verificationMethod through the proof config, so the
+      // three issuer aliases and two platform aliases all
+      // carry distinct signatures over a shared document
       // hash.
-      const documentHash = sha256(canonicalize(unsecuredDocument(snapshot)));
+      const documentHash = hash(unsecuredDocument(snapshot));
       const context = snapshot['@context'];
       const proofs: ProofEntry[] = [];
       for (const url of issuerUrls) {
@@ -137,24 +186,24 @@ export async function buildSnapshotSigner(
 
     signManifest(manifest: Record<string, unknown>): ManifestProof {
       // The manifest's single platform signature, same
-      // eddsa-jcs-2022 construction. This authenticates the
-      // version list itself; verificationMethod is the first
-      // platform alias.
-      const documentHash = sha256(canonicalize(unsecuredDocument(manifest)));
+      // construction. This authenticates the version list
+      // itself; verificationMethod is the first platform
+      // alias.
+      const documentHash = hash(unsecuredDocument(manifest));
       const context = manifest['@context'];
       const options: Omit<ManifestProof, 'proofValue'> = {
         type: 'DataIntegrityProof',
-        cryptosuite: EDDSA_JCS_2022,
+        cryptosuite: algorithm.suite,
         created: createdAt,
         verificationMethod: platformUrls[0],
         proofPurpose: 'assertionMethod',
       };
-      const proofConfigHash = sha256(canonicalize(proofConfig(options, context)));
+      const proofConfigHash = hash(proofConfig(options, context));
       const hashData = concatBytes(proofConfigHash, documentHash);
       return {
         ...options,
         proofValue: encodeMultibaseBase58(
-          signEd25519(platform.privateKey, hashData),
+          algorithm.sign(platform.privateKey, hashData),
         ),
       };
     },
@@ -168,16 +217,16 @@ export async function buildSnapshotSigner(
   ): ProofEntry {
     const options: Omit<ProofEntry, 'proofValue'> = {
       type: 'DataIntegrityProof',
-      cryptosuite: EDDSA_JCS_2022,
+      cryptosuite: algorithm.suite,
       created: createdAt,
       proofPurpose: 'assertionMethod',
       verificationMethod,
     };
-    const proofConfigHash = sha256(canonicalize(proofConfig(options, context)));
+    const proofConfigHash = hash(proofConfig(options, context));
     const hashData = concatBytes(proofConfigHash, documentHash);
     return {
       ...options,
-      proofValue: encodeMultibaseBase58(signEd25519(privateKey, hashData)),
+      proofValue: encodeMultibaseBase58(algorithm.sign(privateKey, hashData)),
     };
   }
 }
@@ -190,14 +239,16 @@ export async function buildSnapshotSigner(
 // keys for up to the cache TTL: every signature failed while
 // the internally-consistent chain stayed green. A fixed seed
 // removes the only non-deterministic input (fixture data and
-// timestamps are fixed, Ed25519 signing is deterministic).
+// timestamps are fixed, Ed25519 signing is deterministic;
+// ECDSA draws a random nonce, so a P-384 signature differs
+// per run under the same key).
 // Demo-only: a published seed is a published private key, so
 // never derive real custody keys this way.
 const SEED_NAMESPACE = 'transpareo-time-machine/demo-authority/v1';
 
 function deriveAuthorityKey(authorityId: string): AuthorityKey {
   const privateKey = privateKeyFromSeed(
-    sha256(`${SEED_NAMESPACE}:${authorityId}`),
+    digest('sha256', `${SEED_NAMESPACE}:${authorityId}`),
   );
   const jwk = createPublicKey(privateKey).export({ format: 'jwk' });
   if (jwk.kty !== 'OKP' || jwk.crv !== 'Ed25519' || typeof jwk.x !== 'string') {
@@ -212,6 +263,39 @@ function deriveAuthorityKey(authorityId: string): AuthorityKey {
     authorityId,
     publicKeyMultibase: encodeMultibaseBase58(multikey),
     privateKey,
+  };
+}
+
+// A P-384 key from the same fixed seed: the SHA-384 of the
+// authority id is the private scalar. The JWK is exported
+// for the seed's ecdsa-sd issuer, which signs a P-384
+// fixture's credentials under the same keys.
+export function p384Jwk(authorityId: string): JsonWebKey {
+  const scalar = digest('sha384', `${SEED_NAMESPACE}:${authorityId}`);
+  const ecdh = createECDH('secp384r1');
+  ecdh.setPrivateKey(scalar);
+  const point = ecdh.getPublicKey();
+  return {
+    kty: 'EC',
+    crv: 'P-384',
+    d: Buffer.from(scalar).toString('base64url'),
+    x: point.subarray(1, 49).toString('base64url'),
+    y: point.subarray(49).toString('base64url'),
+  };
+}
+
+function deriveP384Key(authorityId: string): AuthorityKey {
+  const jwk = p384Jwk(authorityId);
+  const x = Buffer.from(jwk.x ?? '', 'base64url');
+  const y = Buffer.from(jwk.y ?? '', 'base64url');
+  const parity = (y[y.length - 1] & 1) === 1 ? 0x03 : 0x02;
+  const multikey = concatBytes(
+    P384_MULTIKEY_PREFIX, concatBytes(Uint8Array.of(parity), x),
+  );
+  return {
+    authorityId,
+    publicKeyMultibase: encodeMultibaseBase58(multikey),
+    privateKey: createPrivateKey({ key: jwk, format: 'jwk' }),
   };
 }
 
@@ -279,18 +363,8 @@ function multikeyDoc(key: AuthorityKey): Record<string, string> {
   };
 }
 
-function signEd25519(
-  privateKey: KeyObject,
-  message: Uint8Array,
-): Uint8Array {
-  // Node's sign(null, ...) for Ed25519 uses the message
-  // bytes directly (no pre-hashing pass), which is what
-  // crypto.subtle.verify expects on the browser side.
-  return new Uint8Array(sign(null, message, privateKey));
-}
-
-function sha256(text: string): Uint8Array {
-  return new Uint8Array(createHash('sha256').update(text, 'utf8').digest());
+function digest(hash: 'sha256' | 'sha384', text: string): Uint8Array {
+  return new Uint8Array(createHash(hash).update(text, 'utf8').digest());
 }
 
 function concatBytes(a: Uint8Array, b: Uint8Array): Uint8Array {

@@ -11,11 +11,13 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parse } from 'yaml';
 import { buildEcdsaSdIssuer } from '../scripts/seed/ecdsa-sd-signing';
 import { buildSnapshots, type ImageMap } from '../scripts/seed/emit-artefacts';
-import { FixtureSchema, type Fixture } from '../scripts/seed/schema';
+import {
+  FixtureSchema, fixtureSource, type Fixture,
+} from '../scripts/seed/schema';
 import { verifyDpp, dppIsAuthentic } from '../src/crypto/dispatch';
+import { verifyManifestSignature } from '../src/crypto/verify';
 import { decodeMultibaseBase58 } from '../src/crypto/multibase';
 import {
   TRANSPAREO_V2_CONTEXT_URL, VC_CONTEXT_URL,
@@ -26,10 +28,10 @@ const DOCUMENT_TYPE =
   'https://transpareo.com/vocab/transpareo/v2#document-type';
 
 // Resolve each proof's key from the emitted Multikey doc: the
-// platform proof verifies against platform-p256.json, every
-// other against issuer-p256.json.
+// platform proof verifies against platform-p256.json (or
+// -p384), every other against issuer-p256.json (or -p384).
 function keyResolver(
-  keysDir: string,
+  keysDir: string, curve = 'p256',
 ): (m: string) => Promise<ResolvedMultikey> {
   const load = (fileName: string): ResolvedMultikey => {
     const multibase = (JSON.parse(
@@ -38,8 +40,8 @@ function keyResolver(
     return { multibase, bytes: decodeMultibaseBase58(multibase) };
   };
   return (method: string): Promise<ResolvedMultikey> => Promise.resolve(
-    method.endsWith('platform-p256.json')
-      ? load('platform-p256.json') : load('issuer-p256.json'),
+    method.endsWith(`platform-${curve}.json`)
+      ? load(`platform-${curve}.json`) : load(`issuer-${curve}.json`),
   );
 }
 
@@ -58,7 +60,45 @@ afterAll(() => {
   for (const dir of dirs) rmSync(dir, { recursive: true, force: true });
 });
 
+const BODY = {
+  '@context': ['ignored'],
+  '@type': 'dpp:DigitalProductPassport',
+  '@id': 'https://acme.example/dpp/abc12345',
+  passportAlias: 'abc12345',
+  version: 1,
+  product: {
+    '@type': 'Product',
+    name: 'Pulse 2000',
+    properties: [
+      {
+        '@type': 'PropertyValue', propertyID: 'capacity',
+        name: 'Capacity', value: '2.0',
+      },
+    ],
+  },
+};
+
 describe('seed ecdsa-sd issuer', () => {
+  it('issues a P-384 credential the verifier accepts', async () => {
+    const dir = tempDir();
+    const issuer = await buildEcdsaSdIssuer(
+      dir, 'acme', 'abc12345', '2026-05-01T12:00:00Z',
+      'did:web:acme.example', 'did:web:platform.example', 'P-384',
+    );
+    const vc = await issuer.issue(BODY);
+    const keys = join(dir, 'acme/dpp/abc12345/keys');
+    const v = await verifyDpp(vc, {
+      resolveIssuerKey: keyResolver(keys, 'p384'),
+    });
+
+    expect(dppIsAuthentic(v)).toBe(true);
+    if (v.cryptosuite !== 'ecdsa-sd-2023') {
+      throw new Error('expected ecdsa-sd routing');
+    }
+    expect(v.results.map((r) => r.keyMultibase?.slice(0, 4))).
+      toEqual(['z82L', 'z82L']);
+  });
+
   it('issues a VC with two proofs the verifier accepts', async () => {
     const dir = tempDir();
     const issuer = await buildEcdsaSdIssuer(
@@ -250,8 +290,9 @@ const FIXTURES = new URL('../fixtures/', import.meta.url);
 // Every fixture the seed signs as ecdsa-sd credentials.
 const ecdsaFixtures = readdirSync(FIXTURES)
   .filter((file) => file.endsWith('.yml'))
-  .map((file) => readFileSync(new URL(file, FIXTURES), 'utf8'))
-  .map((yaml) => FixtureSchema.parse(parse(yaml)))
+  .map((file) => FixtureSchema.parse(
+    fixtureSource(fileURLToPath(FIXTURES), file),
+  ))
   .filter((fixture) => fixture.proof_suite === 'ecdsa-sd-2023');
 
 // One path per image key, in the shape the seed serves them
@@ -405,5 +446,47 @@ describe.skipIf(!existsSync(join(SEEDED, 'v/1.json')))(
       expect(v.cryptosuite).toBe('ecdsa-sd-2023');
       expect(dppIsAuthentic(v)).toBe(true);
     });
+  },
+);
+
+const SEEDED_P384 = fileURLToPath(new URL(
+  '../public/volturra-pulse-2000-p384/dpp/demo-2026-b384', import.meta.url,
+));
+
+// The same passport signed on P-384: its credentials under
+// ecdsa-sd-2023, its whole documents under ecdsa-jcs-2019,
+// each checked against the key the seed published.
+describe.skipIf(!existsSync(join(SEEDED_P384, 'v/1.json')))(
+  'seed ecdsa-sd: produced Volturra artefact on P-384', () => {
+    const read = (file: string): Record<string, unknown> =>
+      JSON.parse(readFileSync(join(SEEDED_P384, file), 'utf8'));
+
+    it('verifies both proofs of every served snapshot', async () => {
+      const manifest = read('manifest.json') as {
+        versions: Array<{ number: number }>
+      };
+      for (const { number } of manifest.versions) {
+        const v = await verifyDpp(read(`v/${number}.json`), {
+          resolveIssuerKey: keyResolver(join(SEEDED_P384, 'keys'), 'p384'),
+        });
+        expect(dppIsAuthentic(v)).toBe(true);
+        expect(v.cryptosuite === 'ecdsa-sd-2023'
+          && v.results.map((r) => r.keyMultibase?.slice(0, 4))).
+          toEqual(['z82L', 'z82L']);
+      }
+    });
+
+    it.each(['manifest.json', 'epcis.json', 'dynamic-data.json'])(
+      'verifies the platform signature of %s on P-384',
+      async (file) => {
+        const platform = read('keys/platform.json').publicKeyMultibase;
+        const entry = await verifyManifestSignature(
+          read(file), [platform as string],
+        );
+        expect(entry).toMatchObject({
+          status: 'verified', pinned: true, cryptosuite: 'ecdsa-jcs-2019',
+        });
+      },
+    );
   },
 );

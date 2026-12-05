@@ -12,11 +12,13 @@
  *
  * Two shapes: one signed over the VC base + transpareo v1
  * contexts, and one led by the W3C credentials context, whose
- * envelope and proof terms sit in type-scoped contexts.
+ * envelope and proof terms sit in type-scoped contexts. A
+ * third, signed on P-384, runs the same checks once the
+ * backend writes it.
  */
 
 import { describe, it, expect } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { verifyDerivedProof } from '../src/crypto/ecdsa-sd'
 import { canonicalize } from '../src/crypto/rdfc'
@@ -37,10 +39,14 @@ interface Specimen {
 
 const BEFORE = 'ecdsa-sd-prod-specimen.json'
 const BASE_CONTEXT = 'ecdsa-sd-prod-specimen-base-context.json'
+const P384 = 'ecdsa-sd-prod-specimen-p384.json'
+
+function fixturePath(name: string): string {
+  return fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url))
+}
 
 function load(name: string): Specimen {
-  const path = fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url))
-  return JSON.parse(readFileSync(path, 'utf8')) as Specimen
+  return JSON.parse(readFileSync(fixturePath(name), 'utf8')) as Specimen
 }
 
 // The older specimen names its two contexts by key, the newer
@@ -53,10 +59,8 @@ function contextsOf(spec: Specimen): Record<string, unknown> {
   }
 }
 
-describe.each([
-  ['before the base context', BEFORE],
-  ['led by the base context', BASE_CONTEXT]
-])('ecdsa-sd: real production specimen %s', (_shape, file) => {
+// The checks every specimen passes.
+function specimenChecks(file: string): void {
   it('verifies both independently issued derived proofs', async () => {
     const spec = load(file)
     const keys = spec.issuer_multikeys_b64
@@ -104,7 +108,24 @@ describe.each([
     )
     expect(computed).toBe(spec.public_view_hash_hex)
   })
+}
+
+describe.each([
+  ['before the base context', BEFORE],
+  ['led by the base context', BASE_CONTEXT]
+])('ecdsa-sd: real production specimen %s', (_shape, file) => {
+  specimenChecks(file)
 })
+
+// Waits for the backend: its `bin/regen_sd_specimen` writes
+// the P-384 specimen (issuer and platform on P-384, SHA-384
+// throughout) and copies it here. Until the file exists the
+// checks are skipped.
+describe.skipIf(!existsSync(fixturePath(P384)))(
+  'ecdsa-sd: real production specimen on P-384', () => {
+    specimenChecks(P384)
+  }
+)
 
 // The proof hash and the chain hash read the bundled copies,
 // so each must be the document the issuer resolved.

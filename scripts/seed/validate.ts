@@ -16,11 +16,10 @@
  * Run via `npm run check:fixtures`.
  */
 
-import { readdir, readFile } from 'node:fs/promises';
+import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { parse as parseYaml } from 'yaml';
 import { z } from 'zod';
-import { FixtureSchema } from './schema.ts';
+import { FixtureSchema, fixtureSource } from './schema.ts';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const FIXTURES_DIR = join(ROOT, 'fixtures');
@@ -36,9 +35,7 @@ async function main(): Promise<void> {
 
   let failed = 0;
   for (const file of yamlFiles) {
-    const path = join(FIXTURES_DIR, file);
-    const raw = parseYaml(await readFile(path, 'utf8'));
-    const result = FixtureSchema.safeParse(raw);
+    const result = FixtureSchema.safeParse(fixtureSource(FIXTURES_DIR, file));
     if (result.success) {
       console.log(`ok    ${file}`);
       continue;

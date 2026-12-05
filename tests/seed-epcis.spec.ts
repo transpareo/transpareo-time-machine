@@ -15,15 +15,17 @@
  * version a string of digits, each note schema.org texts in
  * their languages.
  */
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { parse } from 'yaml'
+import { fileURLToPath } from 'node:url'
 import {
   afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi
 } from 'vitest'
-import { FixtureSchema, type Fixture } from '../scripts/seed/schema.ts'
+import {
+  FixtureSchema, fixtureSource, type Fixture
+} from '../scripts/seed/schema.ts'
 import { buildEpcis } from '../scripts/seed/emit-artefacts.ts'
 import { buildSnapshotSigner } from '../scripts/seed/signing.ts'
 import * as host from '../src/host'
@@ -40,18 +42,23 @@ const OTHER = 'demo-2026-x999'
 // Every fixture the seed publishes a manifest and a feed for.
 const fixtures = readdirSync(FIXTURES)
   .filter((file) => file.endsWith('.yml'))
-  .map((file) => readFileSync(new URL(file, FIXTURES), 'utf8'))
-  .map((yaml) => FixtureSchema.parse(parse(yaml)))
+  .map((file) => FixtureSchema.parse(
+    fixtureSource(fileURLToPath(FIXTURES), file)
+  ))
   .filter((fixture) => fixture.publication === 'manifest')
 
 let keysDir: string
 
 // The feed as the seed emits it, signed by the signer the
-// seed builds for the fixture. Its key documents land in
-// keysDir, where the fetch stub serves them from.
+// seed builds for the fixture, on its curve. Its key
+// documents land in keysDir, where the fetch stub serves
+// them from.
 async function seededFeed(fixture: Fixture): Promise<EpcisDocument> {
   const { id, code, published_at: publishedAt } = fixture
-  const signer = await buildSnapshotSigner(keysDir, id, code, publishedAt)
+  const curve = fixture.curve === 'P-384' ? 'P-384' : 'Ed25519'
+  const signer = await buildSnapshotSigner(
+    keysDir, id, code, publishedAt, curve
+  )
   return buildEpcis(fixture, signer) as unknown as EpcisDocument
 }
 

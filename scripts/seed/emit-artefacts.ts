@@ -169,12 +169,13 @@ export async function emitFixture(
 
   // Component-library JSONs (one tree per slug, each
   // file path-versioned). Authored as fixture content
-  // under fixtures/<id>/library/<slug>/v<N>.json; the
-  // seed mirrors the tree into the public bucket at
+  // under fixtures/<id>/library/<slug>/v<N>.json, a copy's
+  // under its base's id; the seed mirrors the tree into
+  // the public bucket at
   // public/<id>/dpp/<code>/component/<slug>/v<N>.json
   // so the snapshot's relative `libraryRef` resolves
   // when the modal fetches it.
-  writes.push(emitLibrary(id, dir));
+  writes.push(emitLibrary(fixture.extends ?? id, dir));
 
   // The files the snapshots pin, at the addresses their
   // Links name.
