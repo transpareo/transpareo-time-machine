@@ -180,9 +180,7 @@ export async function verifySnapshotAnySuite(
   if (v.cryptosuite === ECDSA_SD_2023) {
     return { ...ecdsaVerificationResult(v.results, opts), unchecked }
   }
-  if (v.cryptosuite !== 'unknown') {
-    return { ...v.result, cryptosuite: v.cryptosuite, unchecked }
-  }
+  if (v.cryptosuite !== 'unknown') return { ...v.result, unchecked }
   return {
     entries: [],
     verdict: 'unauthenticated',
@@ -255,7 +253,6 @@ export function ecdsaVerificationResult(
     totalEntryCount: entries.length,
     verifiedEntryCount,
     mode: opts.mode ?? 'default',
-    cryptosuite: ECDSA_SD_2023,
   }
 }
 

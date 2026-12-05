@@ -25,6 +25,7 @@
   "cryptoProof.chainPending": "Επαλήθευση αποδείξεων στον περιηγητή σας...",
   "cryptoProof.noProof": "Αυτή η έκδοση δεν φέρει υπογραφή, επομένως δεν είναι δυνατή η επαλήθευση.",
   "cryptoProof.chain.header": "Αλυσίδα",
+  "cryptoProof.notChecked": "δεν ελέγχθηκε",
   "timeline.full.close": "Απόκρυψη συμβάντων",
   "timeline.toggle.show": "Εμφάνιση ιστορικού DPP",
   "timeline.toggle.hide": "Απόκρυψη ιστορικού DPP",

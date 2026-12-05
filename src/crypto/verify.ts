@@ -158,13 +158,6 @@ export interface VerificationResult {
   // verifiedEntryCount.
   readonly mode: VerificationMode
 
-  // The Data Integrity cryptosuite that produced this
-  // result (a JCS suite or `ecdsa-sd-2023`), stamped by the
-  // dispatcher so the proof modal can label which suite the
-  // active snapshot was verified under. Absent when a
-  // single-suite verifier is called directly.
-  readonly cryptosuite?: string
-
   // Set by the dispatcher: the proofs in a suite this build
   // does not verify. They count neither for nor against the
   // document.

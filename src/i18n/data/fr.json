@@ -36,6 +36,7 @@
   "cryptoProof.noProof": "Cette version ne porte aucune signature, aucune vérification n'est donc possible.",
   "cryptoProof.method.https": "https",
   "cryptoProof.chain.header": "Chaîne",
+  "cryptoProof.notChecked": "non vérifié",
   "timeline.full.close": "Masquer les événements",
   "timeline.toggle.show": "Afficher l'historique du DPP",
   "timeline.toggle.hide": "Masquer l'historique du DPP",

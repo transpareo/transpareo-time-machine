@@ -25,6 +25,7 @@
   "cryptoProof.chainPending": "Bewijzen worden in uw browser geverifieerd...",
   "cryptoProof.noProof": "Deze versie draagt geen handtekening, dus verificatie is niet mogelijk.",
   "cryptoProof.chain.header": "Keten",
+  "cryptoProof.notChecked": "niet gecontroleerd",
   "timeline.full.close": "Gebeurtenissen verbergen",
   "timeline.toggle.show": "DPP-geschiedenis tonen",
   "timeline.toggle.hide": "DPP-geschiedenis verbergen",

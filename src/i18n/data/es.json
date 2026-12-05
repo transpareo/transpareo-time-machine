@@ -25,6 +25,7 @@
   "cryptoProof.chainPending": "Verificando pruebas en su navegador...",
   "cryptoProof.noProof": "Esta versión no lleva firma, por lo que no es posible la verificación.",
   "cryptoProof.chain.header": "Cadena",
+  "cryptoProof.notChecked": "no comprobado",
   "timeline.full.close": "Ocultar eventos",
   "timeline.toggle.show": "Mostrar historial del DPP",
   "timeline.toggle.hide": "Ocultar historial del DPP",

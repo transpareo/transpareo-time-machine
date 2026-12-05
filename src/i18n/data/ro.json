@@ -25,6 +25,7 @@
   "cryptoProof.chainPending": "Verificarea dovezilor în browserul dvs...",
   "cryptoProof.noProof": "Această versiune nu poartă nicio semnătură, deci verificarea nu este posibilă.",
   "cryptoProof.chain.header": "Lanț",
+  "cryptoProof.notChecked": "neverificat",
   "timeline.full.close": "Ascunde evenimentele",
   "timeline.toggle.show": "Afișează istoricul DPP",
   "timeline.toggle.hide": "Ascunde istoricul DPP",

@@ -25,6 +25,7 @@
   "cryptoProof.chainPending": "Verifiserer bevis i nettleseren din...",
   "cryptoProof.noProof": "Denne versjonen bærer ingen signatur, så verifisering er ikke mulig.",
   "cryptoProof.chain.header": "Kjede",
+  "cryptoProof.notChecked": "ikke kontrollert",
   "timeline.full.close": "Skjul hendelser",
   "timeline.toggle.show": "Vis DPP-historikk",
   "timeline.toggle.hide": "Skjul DPP-historikk",

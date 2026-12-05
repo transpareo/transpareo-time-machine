@@ -25,6 +25,7 @@
   "cryptoProof.chainPending": "Tikrinami įrodymai jūsų naršyklėje...",
   "cryptoProof.noProof": "Ši versija neturi parašo, todėl patikra negalima.",
   "cryptoProof.chain.header": "Grandinė",
+  "cryptoProof.notChecked": "netikrinta",
   "timeline.full.close": "Slėpti įvykius",
   "timeline.toggle.show": "Rodyti DPP istoriją",
   "timeline.toggle.hide": "Slėpti DPP istoriją",

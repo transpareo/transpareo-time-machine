@@ -36,6 +36,7 @@
   "cryptoProof.noProof": "Diese Version trägt keine Signatur, eine Prüfung ist daher nicht möglich.",
   "cryptoProof.method.https": "https",
   "cryptoProof.chain.header": "Kette",
+  "cryptoProof.notChecked": "nicht geprüft",
   "timeline.full.close": "Ereignisse ausblenden",
   "timeline.toggle.show": "DPP-Verlauf anzeigen",
   "timeline.toggle.hide": "DPP-Verlauf ausblenden",

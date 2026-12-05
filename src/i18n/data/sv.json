@@ -25,6 +25,7 @@
   "cryptoProof.chainPending": "Verifierar bevis i din webbläsare...",
   "cryptoProof.noProof": "Den här versionen bär ingen signatur, så verifiering är inte möjlig.",
   "cryptoProof.chain.header": "Kedja",
+  "cryptoProof.notChecked": "inte kontrollerat",
   "timeline.full.close": "Dölj händelser",
   "timeline.toggle.show": "Visa DPP-historik",
   "timeline.toggle.hide": "Dölj DPP-historik",

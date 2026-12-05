@@ -25,6 +25,7 @@
   "cryptoProof.chainPending": "Kanıtlar tarayıcınızda doğrulanıyor...",
   "cryptoProof.noProof": "Bu sürüm imza taşımıyor, bu nedenle doğrulama mümkün değil.",
   "cryptoProof.chain.header": "Zincir",
+  "cryptoProof.notChecked": "kontrol edilmedi",
   "timeline.full.close": "Olayları gizle",
   "timeline.toggle.show": "DPP geçmişini göster",
   "timeline.toggle.hide": "DPP geçmişini gizle",

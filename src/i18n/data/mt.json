@@ -25,6 +25,7 @@
   "cryptoProof.chainPending": "Qed jiġu vverifikati l-provi fil-browser tiegħek...",
   "cryptoProof.noProof": "Din il-verżjoni ma ġġorr l-ebda firma, għalhekk il-verifika mhix possibbli.",
   "cryptoProof.chain.header": "Katina",
+  "cryptoProof.notChecked": "mhux ivverifikat",
   "timeline.full.close": "Aħbi l-avvenimenti",
   "timeline.toggle.show": "Uri l-istorja tad-DPP",
   "timeline.toggle.hide": "Aħbi l-istorja tad-DPP",

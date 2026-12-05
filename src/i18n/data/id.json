@@ -25,6 +25,7 @@
   "cryptoProof.chainPending": "Memverifikasi bukti di peramban Anda...",
   "cryptoProof.noProof": "Versi ini tidak memuat tanda tangan, jadi verifikasi tidak mungkin dilakukan.",
   "cryptoProof.chain.header": "Rantai",
+  "cryptoProof.notChecked": "tidak diperiksa",
   "timeline.full.close": "Sembunyikan kejadian",
   "timeline.toggle.show": "Tampilkan riwayat DPP",
   "timeline.toggle.hide": "Sembunyikan riwayat DPP",

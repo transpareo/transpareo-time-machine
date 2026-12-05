@@ -58,8 +58,7 @@ export interface ManifestVersion {
 
 // One Data Integrity proof over a whole document, in a JCS
 // suite: eddsa-jcs-2022 under an Ed25519 key, or
-// ecdsa-jcs-2019 under a P-256 or P-384 key. The verifier
-// also reads a `signature` that holds an array of them.
+// ecdsa-jcs-2019 under a P-256 or P-384 key.
 export interface ManifestSignature {
   readonly type: string
   readonly cryptosuite: string
@@ -68,6 +67,12 @@ export interface ManifestSignature {
   readonly proofPurpose: string
   readonly proofValue: string
 }
+
+// A whole document's `signature`: one proof, or a set of
+// them, each judged by its own suite.
+export type DocumentSignature =
+  | ManifestSignature
+  | ReadonlyArray<ManifestSignature>
 
 export interface DppManifest {
   readonly '@context'?: ReadonlyArray<string>
@@ -96,7 +101,7 @@ export interface DppManifest {
   // none. See `DppDynamicData`.
   readonly dynamicDataUrl?: string
   readonly signedAt: string
-  readonly signature: ManifestSignature
+  readonly signature: DocumentSignature
 
   // Withdrawal state of the carrier, absent while the
   // passport stands. The snapshots cannot carry it: they
@@ -152,7 +157,7 @@ export interface DppDynamicData {
   readonly issuer?: string | Readonly<Record<string, unknown>>
   readonly updatedAt: string
   readonly values: ReadonlyArray<DynamicDataValue>
-  readonly signature?: ManifestSignature
+  readonly signature?: DocumentSignature
 }
 
 export interface DynamicDataValue {
@@ -186,18 +191,20 @@ export interface Organization {
 // product data lives in the SPA's own data layer.
 //
 // `proof` is a set of independent Data Integrity proofs by
-// two authorities, the issuer and the platform, under the
-// cryptosuite crypto/dispatch picks:
+// two authorities, the issuer and the platform, each judged
+// by the cryptosuite it names (crypto/dispatch); a proof in
+// a suite this build does not ship is listed as not checked
+// and counts neither way:
 //   - ecdsa-sd-2023, which the platform issues: one derived
-//     proof per authority. Authentic when every proof
-//     verifies.
-//   - eddsa-jcs-2022, which older snapshots carry: one
-//     entry per authority, or on earlier ones several
-//     aliases each (HTTPS host, did:web, on the earliest
-//     an HTTPS CDN copy) resolving to its one key.
-//     Authentic when the verified entries come from at
-//     least two distinct keys (crypto/verify
-//     `isAuthentic`).
+//     proof per authority, on P-256 or P-384. Authentic when
+//     every proof verifies.
+//   - eddsa-jcs-2022 (Ed25519), which older snapshots carry,
+//     or ecdsa-jcs-2019 (P-256, P-384): one entry per
+//     authority, or on earlier ones several aliases each
+//     (HTTPS host, did:web, on the earliest an HTTPS CDN
+//     copy) resolving to its one key. Authentic when the
+//     verified entries come from at least two distinct keys
+//     (crypto/verify `isAuthentic`).
 export interface SignedSnapshot {
   readonly '@context'?:
     | string

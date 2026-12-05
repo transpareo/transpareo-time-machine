@@ -25,6 +25,7 @@
   "cryptoProof.chainPending": "ブラウザで証明を検証中...",
   "cryptoProof.noProof": "このバージョンには署名がないため、検証はできません。",
   "cryptoProof.chain.header": "チェーン",
+  "cryptoProof.notChecked": "未検証",
   "timeline.full.close": "イベントを隠す",
   "timeline.toggle.show": "DPP 履歴を表示",
   "timeline.toggle.hide": "DPP 履歴を隠す",

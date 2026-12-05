@@ -25,6 +25,7 @@
   "cryptoProof.chainPending": "আপনার ব্রাউজারে প্রমাণ যাচাই করা হচ্ছে...",
   "cryptoProof.noProof": "এই সংস্করণে কোনো স্বাক্ষর নেই, তাই যাচাই করা সম্ভব নয়।",
   "cryptoProof.chain.header": "শৃঙ্খল",
+  "cryptoProof.notChecked": "যাচাই করা হয়নি",
   "timeline.full.close": "ঘটনা লুকান",
   "timeline.toggle.show": "DPP ইতিহাস দেখান",
   "timeline.toggle.hide": "DPP ইতিহাস লুকান",

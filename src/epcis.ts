@@ -20,7 +20,7 @@
  * docs/dpp-platform-architecture.md -> "EPCIS projection".
  */
 
-import type { ManifestSignature } from '@/archive'
+import type { DocumentSignature } from '@/archive'
 import type { SnapshotLocalizedText } from '@/types'
 
 export type EpcisAction = 'OBSERVE' | 'ADD' | 'DELETE'
@@ -92,9 +92,9 @@ export interface EpcisDocument {
   readonly code?: string
 
   // Document-level platform signature over the whole events
-  // file: the JCS canonical body (this object with the
-  // signature removed), SHA-256, Ed25519-signed by the
-  // Transpareo platform key. The key is namespaced
+  // file: a JCS proof over the canonical body (this object
+  // with the signature removed), signed by the Transpareo
+  // platform key on its curve. The key is namespaced
   // (`transpareo:signature`) so the file validates against the
   // EPCIS 2.0 schema, whose document propertyNames reject a
   // bare `signature`. It uses the manifest's scheme, so the
@@ -102,11 +102,11 @@ export interface EpcisDocument {
   // event's own signature sits inside the signed body, so
   // this one covers it. Absent on unsigned feeds, which the
   // verifier tolerates.
-  readonly 'transpareo:signature'?: ManifestSignature
+  readonly 'transpareo:signature'?: DocumentSignature
 
   // Older feeds carried the signature under the bare
   // `signature` key; still read for backward compatibility.
-  readonly signature?: ManifestSignature
+  readonly signature?: DocumentSignature
 }
 
 // Parse an event timestamp for ordering and positioning.

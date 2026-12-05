@@ -89,6 +89,11 @@
     overflow-wrap: anywhere;
   }
 
+  // A chip moves to the next line whole, so a suite or a
+  // curve never splits at its hyphen; a long one (a method
+  // URL) still wraps inside its own box.
+  code { display: inline-block; }
+
   a {
     color: var(--action-color, #5B8DEF);
     text-decoration: none;
@@ -119,32 +124,9 @@ code {
 
 // ─── Per-snapshot proof chain ─────────────────────
 // One .proof-authority row per signature group: orb +
-// name + a strip of key-link chips. The "checked
-// against N signing keys" summary sits above the rows
-// (.proof-keys-summary) and the orbs are scoped to one
-// per authority to keep the page from filling with
-// checkmarks.
-.proof-keys-summary {
-  margin: 0 0 10px;
-  @include dpp.sm;
-  color: var(--color-muted, #777);
-}
-
-// Cryptosuite line above the authority rows: muted label +
-// the raw suite id in a code chip, so a reviewer sees which
-// algorithm verified the key chips below.
-.proof-chain-suite {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 10px;
-  @include dpp.sm;
-}
-
-.proof-chain-suite-label {
-  color: var(--color-muted, #777);
-}
-
+// name + a strip of key-link chips + the suite and curve
+// as code chips. The orbs are scoped to one per authority
+// to keep the page from filling with checkmarks.
 .proof-authority {
   display: flex;
   align-items: center;
@@ -207,9 +189,8 @@ code {
 
 // ─── Version checks ───────────────────────────────
 // The active-version chain block is a nested .proof-section;
-// drop its inline padding so the cryptosuite line and the
-// authority rows align with the subtitle above instead of
-// indenting a second time.
+// drop its inline padding so the authority rows align with
+// the subtitle above instead of indenting a second time.
 .proof-checks > .proof-section {
   padding-inline: 0;
 }

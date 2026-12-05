@@ -25,6 +25,7 @@
   "cryptoProof.chainPending": "Перевірка підтверджень у вашому браузері...",
   "cryptoProof.noProof": "Ця версія не несе підпису, тому перевірка неможлива.",
   "cryptoProof.chain.header": "Ланцюг",
+  "cryptoProof.notChecked": "не перевірено",
   "timeline.full.close": "Сховати події",
   "timeline.toggle.show": "Показати історію DPP",
   "timeline.toggle.hide": "Сховати історію DPP",

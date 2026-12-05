@@ -25,6 +25,7 @@
   "cryptoProof.chainPending": "आपके ब्राउज़र में प्रमाण सत्यापित किए जा रहे हैं...",
   "cryptoProof.noProof": "इस संस्करण में कोई हस्ताक्षर नहीं है, इसलिए सत्यापन संभव नहीं है।",
   "cryptoProof.chain.header": "श्रृंखला",
+  "cryptoProof.notChecked": "जाँच नहीं की गई",
   "timeline.full.close": "घटनाएँ छिपाएँ",
   "timeline.toggle.show": "DPP इतिहास दिखाएँ",
   "timeline.toggle.hide": "DPP इतिहास छिपाएँ",

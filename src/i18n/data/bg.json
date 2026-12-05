@@ -25,6 +25,7 @@
   "cryptoProof.chainPending": "Проверка на доказателствата във вашия браузър...",
   "cryptoProof.noProof": "Тази версия не носи подпис, затова проверка не е възможна.",
   "cryptoProof.chain.header": "Верига",
+  "cryptoProof.notChecked": "не е проверено",
   "timeline.full.close": "Скрий събитията",
   "timeline.toggle.show": "Покажи историята на DPP",
   "timeline.toggle.hide": "Скрий историята на DPP",

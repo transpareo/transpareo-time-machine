@@ -25,6 +25,7 @@
   "cryptoProof.chainPending": "Bizonyítékok ellenőrzése a böngészőjében...",
   "cryptoProof.noProof": "Ez a verzió nem visel aláírást, így az ellenőrzés nem lehetséges.",
   "cryptoProof.chain.header": "Lánc",
+  "cryptoProof.notChecked": "nincs ellenőrizve",
   "timeline.full.close": "Események elrejtése",
   "timeline.toggle.show": "DPP-előzmények megjelenítése",
   "timeline.toggle.hide": "DPP-előzmények elrejtése",

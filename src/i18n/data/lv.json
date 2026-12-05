@@ -25,6 +25,7 @@
   "cryptoProof.chainPending": "Notiek pierādījumu verifikācija jūsu pārlūkprogrammā...",
   "cryptoProof.noProof": "Šai versijai nav paraksta, tāpēc pārbaude nav iespējama.",
   "cryptoProof.chain.header": "Ķēde",
+  "cryptoProof.notChecked": "nav pārbaudīts",
   "timeline.full.close": "Slēpt notikumus",
   "timeline.toggle.show": "Rādīt DPP vēsturi",
   "timeline.toggle.hide": "Slēpt DPP vēsturi",

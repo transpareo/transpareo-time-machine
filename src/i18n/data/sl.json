@@ -25,6 +25,7 @@
   "cryptoProof.chainPending": "Preverjanje dokazov v vašem brskalniku...",
   "cryptoProof.noProof": "Ta različica ne nosi podpisa, zato preverjanje ni mogoče.",
   "cryptoProof.chain.header": "Veriga",
+  "cryptoProof.notChecked": "ni preverjeno",
   "timeline.full.close": "Skrij dogodke",
   "timeline.toggle.show": "Prikaži zgodovino DPP",
   "timeline.toggle.hide": "Skrij zgodovino DPP",

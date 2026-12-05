@@ -13,28 +13,31 @@
  *      authentic / unauthenticated / pending, plus the
  *      "you are on version X of Y" line. A proven-invalid
  *      events signature counts against the headline too.
- *   2. Manifest signature: the single platform proof
- *      bound to the whole manifest. Re-verified in the
- *      SPA (verifyManifestSignature Ed25519-checks the
- *      manifest body); the badge reflects the live
- *      verdict and a proven-invalid signature fails the
- *      version list in actions.ts.
+ *   2. Manifest signature: the platform's proof bound
+ *      to the whole manifest. Re-verified in the SPA
+ *      (verifyManifestSignature checks each proof under
+ *      its suite); the badge reflects the live verdict and
+ *      a proven-invalid signature fails the version list
+ *      in actions.ts. Each proof names its suite and the
+ *      curve of its key; a signature holding several
+ *      proofs lists each.
  *   3. Events signature (only when the events sidecar
- *      carries one): the platform proof bound to the
- *      whole EPCIS document the timeline is built from,
- *      verified the same way and badged the same way.
+ *      carries one) and live data signature (only when the
+ *      passport has live data): the platform's proof over
+ *      that whole document, verified, badged and listed
+ *      the same way.
  *   4. Active snapshot's proof chain: the proof entries
- *      the renderer just verified, labelled with their
- *      cryptosuite and grouped by authority. Both suites
- *      group into an issuer row and a platform row: an
- *      eddsa-jcs proof set folds each authority's key
- *      aliases into one row, an ecdsa-sd credential carries
- *      one derived proof per authority. Each row shows the
- *      verificationMethod URL and a status badge (verified /
- *      unreachable / invalid / pending). Shown in the
- *      "Version checks" section with the per-version
- *      aggregate verdicts so the visitor can browse the
- *      chain.
+ *      the renderer just verified, grouped by authority. A
+ *      JCS proof set folds each authority's key aliases
+ *      into one row, an ecdsa-sd credential carries one
+ *      derived proof per authority. Each row shows a key
+ *      chip per verificationMethod URL with its status
+ *      (verified / unreachable / invalid / pending), then
+ *      the suite and the curve of its key. A proof in a
+ *      suite this build does not check gets a row marked
+ *      not checked. Shown in the "Version checks" section
+ *      with the per-version aggregate verdicts so the
+ *      visitor can browse the chain.
  *
  * Versions verify lazily: the active version on scrub
  * (bootstrap.ts -> bootstrapVerify, plus a prefetch
@@ -68,11 +71,14 @@ import { icon } from '@/icons'
 import { i18n } from '@/i18n'
 import { t, type LabelKey } from '@/i18n/labels'
 import type {
-  ChainStatusResult, DppManifest, ManifestSignature, VersionState,
+  ChainStatusResult, DocumentSignature, DppManifest, ManifestSignature,
+  VersionState
 } from '@/archive'
 import type {
-  ProofEntryResult, VerificationResult,
+  ProofEntryResult, UncheckedProof, VerificationResult
 } from '@/crypto/verify'
+import { multikeyType } from '@/crypto/did-web'
+import { decodeMultibaseBase58 } from '@/crypto/multibase'
 import { downloadJson, slugForFilename } from '@/download'
 
 // Above this many versions, auto-verifying all on modal
@@ -397,13 +403,13 @@ function buildRowDownload(
 
 // ─── Manifest signature ──────────────────────────────
 
-// One platform-signature block (the manifest version-list
-// signature or the events sidecar signature), rendered as a
-// field grid under a header that carries the live verdict
-// badge. Both signatures share the single-signature scheme,
-// so they share this builder.
-function buildSignatureSection(
-  sig: ManifestSignature,
+// One whole-document signature block (the manifest's
+// version list, the events document, the live data),
+// rendered as a field grid under a header that carries the
+// live verdict badge. A signature holding several proofs
+// repeats the rows per proof. Exported for tests.
+export function buildSignatureSection(
+  sig: DocumentSignature,
   headerKey: LabelKey,
   proofState: SignatureProofState,
 ): HTMLElement {
@@ -418,14 +424,34 @@ function buildSignatureSection(
     dl.append(dt, dd)
   }
 
-  addRow('cryptoProof.type', sig.type)
-  addRow('cryptoProof.cryptosuite', el('code', undefined, sig.cryptosuite))
-  addRow('cryptoProof.created', sig.created)
-  addRow(
-    'cryptoProof.verificationMethod',
-    el('code', undefined, sig.verificationMethod),
-  )
-  addRow('cryptoProof.proofValue', el('code', 'proof-value', sig.proofValue))
+  // Each checked proof's own result, by its place: none
+  // while the check is pending or when it failed before
+  // reaching the proofs.
+  const results = typeof proofState === 'object'
+    ? proofState.proofs
+    : undefined
+  const proofs: ReadonlyArray<ManifestSignature> =
+    Array.isArray(sig) ? sig : [sig]
+  proofs.forEach((proof, index) => {
+
+    // A published array can hold a value that is no proof;
+    // the verifier passes over it, and so does the grid.
+    if (typeof proof !== 'object' || proof === null) return
+    const result = results?.find((r) => r.index === index)
+    const checked = !results || result !== undefined
+    addRow('cryptoProof.type', proof.type)
+    const value = el('code', 'proof-value', proof.proofValue)
+    addRow(
+      'cryptoProof.cryptosuite',
+      suiteCell(proof.cryptosuite, result?.keyMultibase, checked)
+    )
+    addRow('cryptoProof.created', proof.created)
+    addRow(
+      'cryptoProof.verificationMethod',
+      el('code', undefined, proof.verificationMethod)
+    )
+    addRow('cryptoProof.proofValue', value)
+  })
 
   const h3 = el('h3', undefined, tr(headerKey))
   h3.appendChild(buildSignatureBadge(proofState))
@@ -453,6 +479,34 @@ function signatureCellState(state: SignatureProofState): CellState {
   return state.status === 'verified' ? 'ok' : 'unrun'
 }
 
+// A proof's suite as a code chip, then the curve of the key
+// it was checked under, or the note that no suite this build
+// ships checked it.
+function suiteCell(
+  suite: string | undefined, key: string | undefined, checked: boolean
+): DocumentFragment {
+  const cell = document.createDocumentFragment()
+  if (suite) cell.append(el('code', undefined, suite))
+  const curve = keyCurve(key)
+  if (!checked) {
+    cell.append(' ', el('span', 'proof-meta', tr('cryptoProof.notChecked')))
+  } else if (curve) {
+    cell.append(' ', el('code', undefined, curve))
+  }
+  return cell
+}
+
+// The curve of the key a Multikey string names, or nothing
+// for a string that names none.
+function keyCurve(multibase: string | undefined): string | undefined {
+  if (!multibase) return undefined
+  try {
+    return multikeyType(decodeMultibaseBase58(multibase))?.curve
+  } catch {
+    return undefined
+  }
+}
+
 // ─── Proof chain (active snapshot) ───────────────────
 
 // Exported for tests: the per-authority chain rows that
@@ -476,29 +530,15 @@ export function buildChainSection(
     return section
   }
 
-  const suite = state.result.cryptosuite
-  if (suite) section.appendChild(buildChainSuite(suite))
-
   const groups = groupByAuthority(state.result.entries)
   for (const group of groups) {
     section.appendChild(buildAuthorityRow(group))
   }
+  for (const proof of state.result.unchecked ?? []) {
+    section.appendChild(buildUncheckedRow(proof))
+  }
 
   return section
-}
-
-// The Data Integrity cryptosuite the active snapshot was
-// verified under, shown so a reviewer can see which
-// algorithm the key chips below were checked with (the
-// platform's own manifest signature carries its suite in
-// its own section).
-function buildChainSuite(suite: string): HTMLElement {
-  const row = el('p', 'proof-chain-suite')
-  row.append(
-    el('span', 'proof-chain-suite-label', tr('cryptoProof.cryptosuite')),
-    el('code', undefined, suite),
-  )
-  return row
 }
 
 interface AuthorityGroup {
@@ -522,16 +562,40 @@ function buildAuthorityRow(group: AuthorityGroup): HTMLElement {
   const label = group.kind === 'issuer'
     ? tr('verifier.meta.issuer')
     : group.name
+
+  // A row is one key, and a key is judged under one suite
+  // per snapshot, so the row's first proof names both.
+  const [first] = group.entries
   row.append(
     buildVerdictBadge(group.verifiedHere),
     el('span', 'proof-authority-name', label),
     buildKeyChips(group.entries),
+    suiteCell(first.cryptosuite, first.keyMultibase, true)
   )
   return row
 }
 
+// A proof in a suite this build does not check: the
+// question mark of a check that could not run, the generic
+// authority name, a chip to its key, its suite.
+function buildUncheckedRow(proof: UncheckedProof): HTMLElement {
+  const row = el('div', 'proof-authority')
+  const { verificationMethod } = proof
+  row.append(
+    buildCell('unverifiable'),
+    el('span', 'proof-authority-name', tr('verifier.authority')),
+    buildKeyChips([{ verificationMethod, status: 'pending' }]),
+    suiteCell(proof.cryptosuite, undefined, false)
+  )
+  return row
+}
+
+// What a key chip shows of one proof.
+type KeyChip =
+  Pick<ProofEntryResult, 'verificationMethod' | 'status' | 'reason'>
+
 function buildKeyChips(
-  entries: ReadonlyArray<ProofEntryResult>,
+  entries: ReadonlyArray<KeyChip>
 ): HTMLElement {
   const wrap = el('span', 'proof-key-chips')
   for (const entry of entries) {

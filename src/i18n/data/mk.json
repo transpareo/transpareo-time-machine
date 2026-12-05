@@ -36,6 +36,7 @@
   "cryptoProof.noProof": "Оваа верзија не носи потпис, па проверката не е можна.",
   "cryptoProof.method.https": "https",
   "cryptoProof.chain.header": "Ланц",
+  "cryptoProof.notChecked": "не е проверено",
   "timeline.full.close": "Скриј настани",
   "timeline.toggle.show": "Прикажи историја на DPP",
   "timeline.toggle.hide": "Скриј ја историјата на DPP",

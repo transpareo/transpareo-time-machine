@@ -25,6 +25,7 @@
   "cryptoProof.chainPending": "Проверка доказательств в вашем браузере...",
   "cryptoProof.noProof": "Эта версия не несёт подписи, поэтому проверка невозможна.",
   "cryptoProof.chain.header": "Цепочка",
+  "cryptoProof.notChecked": "не проверено",
   "timeline.full.close": "Скрыть события",
   "timeline.toggle.show": "Показать историю DPP",
   "timeline.toggle.hide": "Скрыть историю DPP",

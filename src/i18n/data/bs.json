@@ -36,6 +36,7 @@
   "cryptoProof.noProof": "Ova verzija ne nosi potpis, pa provjera nije moguća.",
   "cryptoProof.method.https": "https",
   "cryptoProof.chain.header": "Lanac",
+  "cryptoProof.notChecked": "nije provjereno",
   "timeline.full.close": "Sakrij događaje",
   "timeline.toggle.show": "Prikaži historiju DPP-a",
   "timeline.toggle.hide": "Sakrij historiju DPP-a",

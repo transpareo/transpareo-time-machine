@@ -36,6 +36,7 @@
   "cryptoProof.noProof": "Ky version nuk mban asnjë nënshkrim, ndaj verifikimi nuk është i mundur.",
   "cryptoProof.method.https": "https",
   "cryptoProof.chain.header": "Zinxhir",
+  "cryptoProof.notChecked": "e pakontrolluar",
   "timeline.full.close": "Fshi ngjarjet",
   "timeline.toggle.show": "Shfaq historikun e DPP-së",
   "timeline.toggle.hide": "Fshi historikun e DPP-së",

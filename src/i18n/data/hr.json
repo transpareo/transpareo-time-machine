@@ -25,6 +25,7 @@
   "cryptoProof.chainPending": "Provjeravanje dokaza u vašem pregledniku...",
   "cryptoProof.noProof": "Ova verzija ne nosi potpis, pa provjera nije moguća.",
   "cryptoProof.chain.header": "Lanac",
+  "cryptoProof.notChecked": "nije provjereno",
   "timeline.full.close": "Sakrij događaje",
   "timeline.toggle.show": "Prikaži povijest DPP-a",
   "timeline.toggle.hide": "Sakrij povijest DPP-a",

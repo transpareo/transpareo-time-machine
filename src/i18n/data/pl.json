@@ -25,6 +25,7 @@
   "cryptoProof.chainPending": "Weryfikowanie dowodów w przeglądarce...",
   "cryptoProof.noProof": "Ta wersja nie nosi podpisu, więc weryfikacja nie jest możliwa.",
   "cryptoProof.chain.header": "Łańcuch",
+  "cryptoProof.notChecked": "nie zweryfikowano",
   "timeline.full.close": "Ukryj zdarzenia",
   "timeline.toggle.show": "Pokaż historię DPP",
   "timeline.toggle.hide": "Ukryj historię DPP",
