@@ -186,15 +186,15 @@ export async function canonicalize(
   return canonicalizeQuads(statements, options.labelMap)
 }
 
-// SHA-256 of the joined canonical N-Quads, the digest the
-// ecdsa-sd construction feeds into its signatures (the
-// proof-options hash and the mandatory-statements hash).
+// The digest of the joined canonical N-Quads. SHA-256 unless
+// named: RDFC-1.0's own blank-node hash and the version chain
+// take it. An ecdsa-sd proof names its issuer key's hash for
+// the proof-options and the mandatory-statements hash.
 export async function hashNQuads(
-  lines: readonly string[],
+  lines: readonly string[], hash: 'SHA-256' | 'SHA-384' = 'SHA-256'
 ): Promise<Uint8Array> {
   const bytes = new TextEncoder().encode(lines.join(''))
-  const digest = await crypto.subtle.digest('SHA-256', bytes)
-  return new Uint8Array(digest)
+  return new Uint8Array(await crypto.subtle.digest(hash, bytes))
 }
 
 interface WalkState {

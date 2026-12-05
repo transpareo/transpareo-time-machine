@@ -4,30 +4,40 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * ecdsa-sd-2023 derived-proof verification (W3C Data
- * Integrity ECDSA Cryptosuites). A derived proof reveals
- * the mandatory statements plus whichever selectively-
- * disclosable statements a reader is entitled to; this
- * confirms every revealed statement was signed by the
- * issuer, without the withheld ones being present.
+ * Integrity ECDSA Cryptosuites) on P-256 and P-384. A
+ * derived proof reveals the mandatory statements plus
+ * whichever selectively-disclosable statements a reader is
+ * entitled to; this confirms every revealed statement was
+ * signed by the issuer, without the withheld ones being
+ * present.
  *
  * Algorithm (spec section "Verify Derived Proof"):
  *   1. proofValue: multibase 'u' base64url -> CBOR
  *      tag(0xd95d01) -> [ baseSignature, publicKey,
  *      signatures, labelMap, mandatoryIndexes ].
- *   2. proofHash = SHA-256 of the canonical proof options.
- *   3. Canonicalize the document with the label map
- *      restated, giving ordered N-Quads; split them into
- *      mandatory / non-mandatory by mandatoryIndexes.
- *   4. mandatoryHash = SHA-256 of the mandatory N-Quads.
- *   5. Verify baseSignature over
+ *   2. Canonicalize the proof options, and the document
+ *      with the label map restated, giving ordered N-Quads;
+ *      split the document's into mandatory / non-mandatory
+ *      by mandatoryIndexes.
+ *   3. proofHash and mandatoryHash: the canonical proof
+ *      options and the mandatory N-Quads, hashed with the
+ *      issuer key's hash (SHA-256 on P-256, SHA-384 on
+ *      P-384).
+ *   4. Verify baseSignature over
  *      proofHash || publicKey || mandatoryHash against the
  *      issuer key; verify each non-mandatory N-Quad's
  *      signature against the proof-scoped publicKey.
  *
+ * Each key's own Multikey prefix names its curve, and the
+ * curve its hash and signature length. The proof-scoped key
+ * is on the issuer's curve or on P-256, the curve the W3C
+ * Recommendation fixes for it. The labels are HMAC digests
+ * under the issuer's hash, as long as the proof hash.
+ *
  * The issuer key is found by the caller (among the page's
  * pins, else from the proof's verificationMethod) and
  * passed in, so this module stays free of network and DID
- * plumbing. Steps 1 to 4 do not depend on that key, so a
+ * plumbing. Steps 1 and 2 do not depend on that key, so a
  * caller trying several keys prepares the proof once
  * (prepareDerivedProof) and checks it per key
  * (verifyPreparedProof).
@@ -35,14 +45,17 @@
 
 import { decodeMultibaseBase64url, encodeBase64url } from './base64url'
 import { decodeCbor, type CborValue } from './cbor'
-import {
-  importEcdsaPublicKey as importP256PublicKey, verifyEcdsa as verifyP256
-} from './ecdsa'
+import { importEcdsaPublicKey, verifyEcdsa } from './ecdsa'
+import { multikeyType, type KeyCurve, type MultikeyType } from './did-web'
 import { canonicalize, hashNQuads } from './rdfc'
 import { DPP_CONTEXTS } from './dpp-contexts'
 import { describeError } from '@/errors'
 
 export const ECDSA_SD_2023 = 'ecdsa-sd-2023'
+
+// The curves the suite signs on, with the issuer key and the
+// proof-scoped key alike.
+export const ECDSA_SD_CURVES: ReadonlyArray<KeyCurve> = ['P-256', 'P-384']
 
 // CBOR tag prefix bytes 0xd9 0x5d 0x01 mark a derived
 // proof value (0x5d01 is the tag number the decoder reads).
@@ -67,16 +80,23 @@ export interface DerivedVerifyResult {
 }
 
 // Everything in a derived proof that does not depend on the
-// issuer key: the parsed proof value, the proof hash and
-// the canonical statements, split and hashed. Prepared
-// once, a proof can be tried under several keys at the
-// cost of one signature check each.
+// issuer key: the parsed proof value and the canonical
+// statements, split. The hashes follow the issuer key's
+// curve, so a proof tried under several keys pays two
+// digests and one signature check per key.
 export interface PreparedDerivedProof {
   readonly derived: DerivedProof
-  readonly baseData: Uint8Array
-  readonly mandatoryCount: number
+  readonly proofConfig: readonly string[]
+  readonly mandatory: readonly string[]
   readonly nonMandatory: readonly string[]
   readonly unsecured: Record<string, unknown>
+}
+
+// The type of a Multikey the suite signs with, read off the
+// key's own prefix; none for any other key.
+export function sdKeyType(bytes: Uint8Array): MultikeyType | undefined {
+  const type = multikeyType(bytes)
+  return type && ECDSA_SD_CURVES.includes(type.curve) ? type : undefined
 }
 
 export async function verifyDerivedProof(
@@ -100,9 +120,8 @@ export async function prepareDerivedProof(
 ): Promise<PreparedDerivedProof> {
   const proof = requireProof(document)
   const derived = parseDerivedProofValue(requireString(proof.proofValue))
-
-  const proofHash = await hashNQuads(
-    await canonicalize(proofOptions(proof, document), { contexts: DPP_CONTEXTS }),
+  const proofConfig = await canonicalize(
+    proofOptions(proof, document), { contexts: DPP_CONTEXTS },
   )
 
   const unsecured = { ...document }
@@ -110,14 +129,10 @@ export async function prepareDerivedProof(
   const nquads = await canonicalize(unsecured, {
     labelMap: restateLabelMap(derived.labelMap), contexts: DPP_CONTEXTS,
   })
-
-  const { mandatory, nonMandatory } = split(nquads, derived.mandatoryIndexes)
-  const mandatoryHash = await hashNQuads(mandatory)
   return {
     derived,
-    baseData: concat(proofHash, derived.publicKey, mandatoryHash),
-    mandatoryCount: mandatory.length,
-    nonMandatory,
+    proofConfig,
+    ...split(nquads, derived.mandatoryIndexes),
     unsecured
   }
 }
@@ -131,8 +146,8 @@ export async function verifyPreparedProof(
   try {
     return await runVerify(prepared, issuerPublicKey)
   } catch (err) {
-    const { mandatoryCount, nonMandatory } = prepared
-    return fail(describeError(err), mandatoryCount, nonMandatory.length)
+    const { mandatory, nonMandatory } = prepared
+    return fail(describeError(err), mandatory.length, nonMandatory.length)
   }
 }
 
@@ -140,43 +155,75 @@ async function runVerify(
   prepared: PreparedDerivedProof,
   issuerPublicKey: Uint8Array
 ): Promise<DerivedVerifyResult> {
-  const { derived, baseData, mandatoryCount, nonMandatory } = prepared
+  const { derived, mandatory, nonMandatory } = prepared
+  const refuse = (reason: string): DerivedVerifyResult =>
+    fail(reason, mandatory.length, nonMandatory.length)
   if (derived.signatures.length !== nonMandatory.length) {
-    return fail(
+    return refuse(
       `signature count ${derived.signatures.length} `
-      + `does not match ${nonMandatory.length} disclosed statements`,
-      mandatoryCount, nonMandatory.length,
+      + `does not match ${nonMandatory.length} disclosed statements`
     )
   }
 
-  const issuerKey = await importP256PublicKey(issuerPublicKey)
-  if (!await verifyP256(issuerKey, derived.baseSignature, baseData)) {
-    return fail(
-      'base signature does not verify against the issuer key',
-      mandatoryCount, nonMandatory.length,
+  const issuer = requireKeyType(issuerPublicKey, 'issuer key')
+  const scoped = requireKeyType(derived.publicKey, 'proof-scoped key')
+  if (scoped.curve !== issuer.curve && scoped.curve !== 'P-256') {
+    return refuse(
+      `a ${scoped.curve} proof-scoped key under a ${issuer.curve} issuer key`
     )
   }
 
-  const proofScopedKey = await importP256PublicKey(derived.publicKey)
-  for (let i = 0; i < nonMandatory.length; i++) {
-    const message = new TextEncoder().encode(nonMandatory[i])
-    if (!await verifyP256(proofScopedKey, derived.signatures[i], message)) {
-      return fail(
-        `disclosed statement ${i} does not verify`,
-        mandatoryCount, nonMandatory.length,
-      )
-    }
+  // The HMAC behind each label takes the issuer's hash too,
+  // so a label is as long as the proof hash.
+  const proofHash = await hashNQuads(prepared.proofConfig, issuer.hash)
+  const labels = [...derived.labelMap.values()]
+  if (labels.some((label) => label.length !== proofHash.length)) {
+    return refuse(
+      `labels must be ${proofHash.length} bytes, a ${issuer.hash} digest`
+    )
   }
 
+  const mandatoryHash = await hashNQuads(mandatory, issuer.hash)
+  const baseData = concat(proofHash, derived.publicKey, mandatoryHash)
+  const issuerKey = await importEcdsaPublicKey(issuerPublicKey)
+  if (!await verifyEcdsa(issuerKey, derived.baseSignature, baseData)) {
+    return refuse('base signature does not verify against the issuer key')
+  }
+
+  const failed = await firstUnverified(derived, nonMandatory)
+  if (failed >= 0) {
+    return refuse(`disclosed statement ${failed} does not verify`)
+  }
   return {
     verified: true,
     revealedDocument: prepared.unsecured,
-    mandatoryCount,
+    mandatoryCount: mandatory.length,
     nonMandatoryCount: nonMandatory.length,
   }
 }
 
-// Decode and structurally validate a derived proofValue.
+// The index of the first disclosed statement whose signature
+// does not verify under the proof-scoped key, or -1.
+async function firstUnverified(
+  derived: DerivedProof, statements: readonly string[]
+): Promise<number> {
+  const key = await importEcdsaPublicKey(derived.publicKey)
+  for (let i = 0; i < statements.length; i++) {
+    const message = new TextEncoder().encode(statements[i])
+    if (!await verifyEcdsa(key, derived.signatures[i], message)) return i
+  }
+  return -1
+}
+
+function requireKeyType(bytes: Uint8Array, name: string): MultikeyType {
+  const type = sdKeyType(bytes)
+  if (!type) throw new Error(`${name} is not a P-256 or P-384 Multikey`)
+  return type
+}
+
+// Decode and structurally validate a derived proofValue. The
+// lengths of signatures and labels depend on the keys'
+// curves, so they are checked where the keys are known.
 export function parseDerivedProofValue(proofValue: string): DerivedProof {
   const decoded = decodeCbor(decodeMultibaseBase64url(proofValue))
   const tag = asTag(decoded)
@@ -188,10 +235,10 @@ export function parseDerivedProofValue(proofValue: string): DerivedProof {
     throw new Error(`derived proof has ${parts.length} components, expected 5`)
   }
   return {
-    baseSignature: asBytes(parts[0], 64),
+    baseSignature: asBytes(parts[0]),
     publicKey: asBytes(parts[1]),
-    signatures: asArray(parts[2]).map((s) => asBytes(s, 64)),
-    labelMap: asIntByteMap(parts[3], 32),
+    signatures: asArray(parts[2]).map(asBytes),
+    labelMap: asIntByteMap(parts[3]),
     mandatoryIndexes: asArray(parts[4]).map(asIndex),
   }
 }
@@ -287,22 +334,15 @@ function asArray(value: CborValue): readonly CborValue[] {
   throw new Error('expected a CBOR array')
 }
 
-function asBytes(value: CborValue, length?: number): Uint8Array {
-  if (!(value instanceof Uint8Array)) {
-    throw new Error('expected a CBOR byte string')
-  }
-  if (length !== undefined && value.length !== length) {
-    throw new Error(`expected ${length} bytes, got ${value.length}`)
-  }
-  return value
+function asBytes(value: CborValue): Uint8Array {
+  if (value instanceof Uint8Array) return value
+  throw new Error('expected a CBOR byte string')
 }
 
-function asIntByteMap(
-  value: CborValue, byteLength: number,
-): Map<number, Uint8Array> {
+function asIntByteMap(value: CborValue): Map<number, Uint8Array> {
   if (!(value instanceof Map)) throw new Error('expected a CBOR map')
   const out = new Map<number, Uint8Array>()
-  for (const [k, v] of value) out.set(asIndex(k), asBytes(v, byteLength))
+  for (const [k, v] of value) out.set(asIndex(k), asBytes(v))
   return out
 }
 

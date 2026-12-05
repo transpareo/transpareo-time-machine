@@ -93,10 +93,10 @@ describe.each([
   // The chain walker recomputes each prior public snapshot's
   // manifest hashValue from its bytes. For an ecdsa-sd
   // snapshot that hash is the SHA-256 over ALL its RDFC
-  // canonical statements (equal to the mandatory hash,
-  // because the public view reveals exactly the mandatory
-  // statements) - never the JCS body hash the flat
-  // eddsa-jcs snapshots use.
+  // canonical statements, on either curve (equal to a P-256
+  // issuer's mandatory hash, because the public view reveals
+  // exactly the mandatory statements) - never the JCS body
+  // hash the flat eddsa-jcs snapshots use.
   it('recomputes the issued chain hash from the public bytes', async () => {
     const spec = load(file)
     const computed = await hexChainHashOfSnapshot(

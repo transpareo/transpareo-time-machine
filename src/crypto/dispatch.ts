@@ -8,10 +8,11 @@
  * several suites and pick the path per document:
  *   - eddsa-jcs-2022  -> the whole-document Ed25519 proof
  *     set (multi-authority), unchanged;
- *   - ecdsa-sd-2023   -> the selective-disclosure P-256
- *     path, verifying every derived proof the snapshot
- *     carries (issuer + platform counter-signature) against
- *     the key each one's verificationMethod resolves to.
+ *   - ecdsa-sd-2023   -> the selective-disclosure path on
+ *     P-256 and P-384, verifying every derived proof the
+ *     snapshot carries (issuer + platform counter-signature)
+ *     against the key each one's verificationMethod resolves
+ *     to.
  * A DPP viewer should verify any proof it is handed, ours
  * or a third party's, and dispatch also eases migration
  * while both suites are in the wild.
@@ -22,23 +23,23 @@ import {
   type ProofCarrier, type ProofEntryResult,
 } from './verify'
 import {
-  prepareDerivedProof, verifyPreparedProof, ECDSA_SD_2023,
+  prepareDerivedProof, verifyPreparedProof, sdKeyType,
+  ECDSA_SD_2023, ECDSA_SD_CURVES,
   type DerivedVerifyResult, type PreparedDerivedProof
 } from './ecdsa-sd'
 import { EDDSA_JCS_2022 } from './eddsa-jcs'
 import {
   resolveMultikey, warnKeyChangedPastCaches,
   keyDocumentError, isKeyDocumentError, isKeyRefusedError,
-  isCurveMultikey, pinnedMultikeys,
-  type ResolvedMultikey, type ResolveOptions
+  pinnedMultikeys, type ResolvedMultikey, type ResolveOptions
 } from './did-web'
 import { describeError } from '@/errors'
 
 // Resolves a proof's verificationMethod to the issuer's
-// P-256 Multikey (the string for pin comparison, the bytes
-// for the signature check). Injectable so the dispatch is
-// testable without a network fetch. The options carry the
-// cache bypass a failed proof retries with.
+// P-256 or P-384 Multikey (the string for pin comparison,
+// the bytes for the signature check). Injectable so the
+// dispatch is testable without a network fetch. The options
+// carry the cache bypass a failed proof retries with.
 export type IssuerKeyResolver = (
   method: string, options?: ResolveOptions
 ) => Promise<ResolvedMultikey>
@@ -108,9 +109,9 @@ export async function verifyDpp(
 }
 
 export interface SnapshotVerifyOptions extends VerifyOptions {
-  // Same injectable P-256 key resolution DispatchOptions
-  // offers, so a caller can verify an ecdsa-sd credential
-  // without a network fetch.
+  // Same injectable key resolution DispatchOptions offers,
+  // so a caller can verify an ecdsa-sd credential without a
+  // network fetch.
   readonly resolveIssuerKey?: IssuerKeyResolver
 }
 
@@ -151,7 +152,7 @@ export async function verifySnapshotAnySuite(
 // Fold the ecdsa-sd derived proofs into the same result the
 // eddsa-jcs path returns. Each proof (the issuer's, then the
 // platform counter-signature) becomes one entry keyed on the
-// P-256 Multikey its verificationMethod resolved to, so a
+// Multikey its verificationMethod resolved to, so a
 // renderer draws one authority row + key chip per proof and
 // the caller's pin sets have a key to match against.
 //
@@ -220,18 +221,18 @@ export function dppIsAuthentic(v: DppVerification): boolean {
 // Verify every ecdsa-sd derived proof the snapshot carries.
 // A snapshot is signed twice (issuer + platform counter-
 // signature) and a derived view keeps both proofs; each
-// verifies under one of the page's P-256 pins, else against
-// the key its own verificationMethod resolves to. Mirrors
-// the eddsa-jcs proof-set loop in verify.ts.
+// verifies under one of the page's P-256 or P-384 pins, else
+// against the key its own verificationMethod resolves to.
+// Mirrors the eddsa-jcs proof-set loop in verify.ts.
 async function verifyEcdsaSd(
   document: Record<string, unknown>,
   opts: DispatchOptions
 ): Promise<DppVerification> {
-  const resolve = opts.resolveIssuerKey ?? resolveIssuerP256Key
+  const resolve = opts.resolveIssuerKey ?? resolveIssuerEcdsaKey
   const { pinnedPlatformKeys = [], pinnedIssuerKeys = [] } =
     opts.verifyOptions ?? {}
   const pins = pinnedMultikeys(
-    [...pinnedPlatformKeys, ...pinnedIssuerKeys], 'P-256'
+    [...pinnedPlatformKeys, ...pinnedIssuerKeys], ...ECDSA_SD_CURVES
   )
   const results = await Promise.all(
     ecdsaProofs(document.proof).map(
@@ -358,16 +359,14 @@ function ecdsaProofs(
   return isObject(proof) ? [proof] : []
 }
 
-async function resolveIssuerP256Key(
+async function resolveIssuerEcdsaKey(
   method: string, options?: ResolveOptions
 ): Promise<ResolvedMultikey> {
   const resolved = await resolveMultikey(method, options)
-  const { bytes } = resolved
-
-  if (!isCurveMultikey(bytes, 'P-256')) {
-    throw keyDocumentError('verificationMethod is not a P-256 Multikey')
-  }
-  return resolved
+  if (sdKeyType(resolved.bytes)) return resolved
+  throw keyDocumentError(
+    'verificationMethod is not a P-256 or P-384 Multikey'
+  )
 }
 
 function failResult(reason: string): DerivedVerifyResult {

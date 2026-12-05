@@ -22,16 +22,35 @@ import {
 } from '../src/crypto/did-web';
 import { encodeMultibaseBase58 } from '../src/crypto/multibase';
 import {
-  createSampleSigner, generateKey, type SampleSigner
+  createSampleSigner, credentialOf, generateKey, type SampleSigner
 } from './helpers/sd-signer';
 
 const ISSUER_MULTIBASE = 'zDnaeSampleIssuerP256Key';
+const PLATFORM_METHOD = 'https://ex.dpp/platform#key-1';
 
+// The issuer signs on P-256, the platform on P-384: the two
+// curves a credential carries while keys move between them.
 let signer: SampleSigner;
+let platform: SampleSigner;
 
 beforeAll(async () => {
   signer = await createSampleSigner();
+  platform = await createSampleSigner({
+    curve: 'P-384', method: PLATFORM_METHOD,
+  });
 });
+
+// A credential as the publisher issues it, the issuer's proof
+// and the platform's over one view, plus any extra proofs.
+async function credential(
+  ...extra: Array<Record<string, unknown>>
+): Promise<Record<string, unknown>> {
+  const doc = credentialOf(
+    await signer.makeDerived(['recycled']),
+    await platform.makeDerived(['recycled']),
+  );
+  return { ...doc, proof: [...(doc.proof as unknown[]), ...extra] };
+}
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -232,9 +251,9 @@ describe('verifyDpp: unhandled inputs', () => {
 });
 
 // The ecdsa-sd counterpart of the eddsa-jcs rule in
-// verify.spec.ts: a pinned page tries its P-256 pins first
-// and resolves the verificationMethod only when none of
-// them verifies the proof.
+// verify.spec.ts: a pinned page tries its P-256 and P-384
+// pins first and resolves the verificationMethod only when
+// none of them verifies the proof.
 describe('verifyDpp: pins first', () => {
   it('verifies under a pin without resolving the method', async () => {
     const doc = await signer.makeDerived(['recycled']);
@@ -395,5 +414,55 @@ describe('verifyDpp: a key document with no key for the method', () => {
 
     expect(dppIsAuthentic(v)).toBe(false);
     expect(calls).toEqual([false]);
+  });
+});
+
+describe('verifyDpp: keys on P-256 and P-384', () => {
+  it('verifies each party under its pin without resolving', async () => {
+    const resolver = stubResolver();
+    const r = await verifySnapshotAnySuite(await credential(), {
+      pinnedIssuerKeys: [encodeMultibaseBase58(signer.issuer.multikey)],
+      pinnedPlatformKeys: [encodeMultibaseBase58(platform.issuer.multikey)],
+      resolveIssuerKey: resolver.resolve,
+    });
+    expect(resolver.calls).toEqual([]);
+    expect(r.verdict).toBe('authentic');
+    expect(r.entries.map((e) => [e.issuerPinned, e.pinned])).
+      toEqual([[true, false], [false, true]]);
+  });
+
+  // Each party's key document, keyed by the method's host
+  // path.
+  function stubKeyDocuments(platformKey: Uint8Array): void {
+    const documentFor = (id: string, key: Uint8Array) => ({
+      id,
+      verificationMethod: [{
+        id: '#key-1', publicKeyMultibase: encodeMultibaseBase58(key),
+      }],
+      assertionMethod: ['#key-1'],
+    });
+    vi.stubGlobal('fetch', vi.fn((url: string) => Promise.resolve({
+      ok: true,
+      json: () => Promise.resolve(url.startsWith('https://ex.dpp/platform')
+        ? documentFor('https://ex.dpp/platform', platformKey)
+        : documentFor('https://ex.dpp/issuer', signer.issuer.multikey)),
+    })));
+  }
+
+  it('resolves a key on either curve', async () => {
+    stubKeyDocuments(platform.issuer.multikey);
+    const v = await verifyDpp(await credential());
+    expect(dppIsAuthentic(v)).toBe(true);
+  });
+
+  it('refuses a resolved key on a curve the suite has not', async () => {
+    stubKeyDocuments(Uint8Array.from([0xed, 0x01, ...new Uint8Array(32)]));
+    const v = await verifyDpp(await credential());
+    expect(dppIsAuthentic(v)).toBe(false);
+    if (v.cryptosuite !== 'ecdsa-sd-2023') {
+      throw new Error('expected ecdsa-sd routing');
+    }
+    expect(v.results[1]?.result.reason).
+      toMatch(/not a P-256 or P-384 Multikey/);
   });
 });
