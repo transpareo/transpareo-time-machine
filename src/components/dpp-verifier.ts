@@ -35,10 +35,11 @@
  *                          multibase public keys
  *                          (z-prefixed), whitespace-
  *                          separated: Ed25519 for
- *                          eddsa-jcs-2022 snapshots, P-256
- *                          for ecdsa-sd-2023 ones, and a
- *                          publisher's history can span
- *                          both. Rotation keeps
+ *                          eddsa-jcs-2022 proofs, P-256
+ *                          for ecdsa-sd-2023 ones, P-256
+ *                          or P-384 for ecdsa-jcs-2019
+ *                          ones, and a publisher's history
+ *                          can span them. Rotation keeps
  *                          retired-but-sound keys in the
  *                          set. Entries are grouped by
  *                          resolved key and attributed to

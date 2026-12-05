@@ -691,9 +691,9 @@ export interface DppSnapshot {
 // required and present on every entry (unlike the older
 // reduced profile, where the aliases of one authority
 // shared a single signature and dropped the metadata).
-// `cryptosuite` is the wire label, typed loosely as
-// `string` because the verifier hashes whatever value is
-// present rather than branching on it.
+// `cryptosuite` is the wire label, typed as `string`: the
+// verifier reads the suite from it (eddsa-jcs-2022 or
+// ecdsa-jcs-2019) and refuses any other.
 export interface SnapshotProof {
   readonly type: 'DataIntegrityProof'
   readonly cryptosuite: string

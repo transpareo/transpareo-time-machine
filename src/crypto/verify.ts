@@ -3,31 +3,39 @@
  * Copyright (C) 2026 Transpareo AG
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
- * In-browser Ed25519 proof verification for the
- * multi-authority DPP snapshot proof set, using the W3C
- * eddsa-jcs-2022 Data Integrity cryptosuite.
+ * In-browser verification of the W3C JCS Data Integrity
+ * proofs: eddsa-jcs-2022 on Ed25519 and ecdsa-jcs-2019 on
+ * P-256 and P-384. Two callers share one path per proof:
+ * the multi-authority proof set of a legacy snapshot
+ * (verifySnapshot), and the platform signature over a whole
+ * document, the manifest, the dynamic data or the events
+ * document (verifyManifestSignature).
  *
  * Per-entry algorithm (see ./eddsa-jcs for the shared
  * construction):
- *   1. Build the proof configuration: the entry's options
- *      (type, cryptosuite, created, verificationMethod,
- *      proofPurpose) minus proofValue, carrying the
- *      document's `@context`. JCS-canonicalize, SHA-256.
- *   2. JCS-canonicalize the snapshot with `proof` removed,
- *      SHA-256.
- *   3. hashData = proofConfigHash || documentHash.
- *   4. Find the public key: each Ed25519 key the caller
- *      pins is tried first; only when none verifies is
- *      `verificationMethod` resolved: a did:web method maps
- *      to its did.json and the key is selected from the
- *      verificationMethod array by fragment, refused when
- *      it carries `revoked` or is missing from
- *      `assertionMethod`; an http(s) or
- *      relative URL is fetched and its publicKeyMultibase
- *      read directly.
- *   5. Decode `proofValue` (multibase base58 "z" prefix +
- *      64-byte signature) and crypto.subtle.verify(
- *      Ed25519, pubKey, sig, hashData).
+ *   1. Read the suite from `cryptosuite`; it names the
+ *      curves a key may be on. Any other suite is refused.
+ *   2. Decode `proofValue` (multibase base58 "z" prefix +
+ *      the raw signature: 64 bytes on Ed25519 and P-256, 96
+ *      on P-384).
+ *   3. Find the public key: each key the caller pins on one
+ *      of the suite's curves is tried first; only when none
+ *      verifies is `verificationMethod` resolved: a did:web
+ *      method maps to its did.json and the key is selected
+ *      from the verificationMethod array by fragment,
+ *      refused when it carries `revoked` or is missing from
+ *      `assertionMethod`; an http(s) or relative URL is
+ *      fetched and its publicKeyMultibase read directly.
+ *   4. Hash with the key's hash (SHA-256 on Ed25519 and
+ *      P-256, SHA-384 on P-384): the proof configuration,
+ *      the entry's options minus proofValue carrying the
+ *      document's `@context`, and the document with its
+ *      wrapper removed, each JCS-canonicalized;
+ *      hashData = proofConfigHash || documentHash.
+ *   5. Verify the signature over hashData on the key's
+ *      curve. A key on a curve the suite does not name, or
+ *      a signature of another length than its curve's,
+ *      fails.
  *
  * Because the proof config binds each entry's own
  * verificationMethod, every entry carries an independent
@@ -61,16 +69,19 @@
  * the per-entry signatures of the standard suite.
  */
 
-import { canonicalize } from './jcs'
 import { decodeMultibaseBase58 } from './multibase'
-import { proofConfig, joinHashes } from './eddsa-jcs'
+import {
+  proofConfig, joinHashes, unsecuredDocument, jcsDigest, jcsSuiteCurves,
+  EDDSA_JCS_2022, ECDSA_JCS_2019
+} from './eddsa-jcs'
 import {
   resolveMultikey, warnKeyChangedPastCaches,
   keyDocumentError, isKeyDocumentError, isKeyRefusedError,
-  isCurveMultikey, pinnedMultikeys, type ResolvedMultikey
+  multikeyType, pinnedMultikeys, MULTIKEY_TYPES,
+  type KeyCurve, type MultikeyType, type ResolvedMultikey
 } from './did-web'
+import { importEcdsaPublicKey, verifyEcdsa } from './ecdsa'
 import { asBuffer } from './buffer'
-import { hashDocument, sha256Utf8 } from './chain-hash'
 import type { ManifestSignature } from '@/archive'
 import { describeError } from '@/errors'
 
@@ -165,8 +176,8 @@ export interface VerifyOptions {
   // verifies.
   readonly mode?: VerificationMode
   // Optional pinned platform key set (multibase z58
-  // Ed25519 Multikeys, the same encoding used in
-  // publicKeyMultibase). Several keys because rotation
+  // Multikeys of any curve in the table, the same encoding
+  // used in publicKeyMultibase). Several keys because rotation
   // retires-but-keeps platform keys: snapshots signed
   // under an older version must still count as pinned.
   // When set, entries whose resolved public key matches
@@ -212,12 +223,12 @@ export async function verifySnapshot(
     }
   }
 
-  const documentHash = await hashDocument(snapshot)
+  const digests = documentDigests(snapshot)
   const context = (snapshot as Record<string, unknown>)['@context']
   const entries = await Promise.all(
     proofs.map((p, i) =>
       verifyEntry(
-        p, i, documentHash, context,
+        p, i, digests, context,
         opts.pinnedPlatformKeys, opts.pinnedIssuerKeys,
       ),
     ),
@@ -267,26 +278,49 @@ function isAuthentic(
   return twoKeys
 }
 
-// hashData for one entry: proofConfigHash || documentHash.
-// The proof config is the entry minus proofValue, carrying
-// the document's @context, exactly the bytes the signer
-// hashed (see ./eddsa-jcs).
+// The hash a JCS proof takes, by the curve of its key.
+type JcsHash = MultikeyType['hash']
+
+// H(JCS(unsecured document)) for each hash a key asks for,
+// made once: every entry and every key of one document
+// shares it.
+type DocumentDigests = (hash: JcsHash) => Promise<Uint8Array>
+
+function documentDigests(document: object): DocumentDigests {
+  const body = unsecuredDocument(document as Record<string, unknown>)
+  const made = new Map<JcsHash, Promise<Uint8Array>>()
+  return (hash) => {
+    const known = made.get(hash)
+    if (known) return known
+    const digest = jcsDigest(body, hash)
+    made.set(hash, digest)
+    return digest
+  }
+}
+
+// hashData for one entry under one key's hash:
+// proofConfigHash || documentHash. The proof config is the
+// entry minus proofValue, carrying the document's @context,
+// exactly the bytes the signer hashed (see ./eddsa-jcs).
 async function entryHashData(
   proof: ManifestSignature,
-  documentHash: Uint8Array,
+  digests: DocumentDigests,
   context: unknown,
+  hash: JcsHash
 ): Promise<Uint8Array> {
   const cfg = proofConfig(
     proof as unknown as Record<string, unknown>, context,
   )
-  const proofConfigHash = await sha256Utf8(canonicalize(cfg))
+  const [proofConfigHash, documentHash] = await Promise.all([
+    jcsDigest(cfg, hash), digests(hash)
+  ])
   return joinHashes(proofConfigHash, documentHash)
 }
 
-// Verify a manifest's single platform signature. Unlike a
-// snapshot (which carries a `proof` array), the manifest
-// carries one signature under the `signature` key, so the
-// hashed body is the manifest minus that field. A
+// Verify the platform signature over a whole document.
+// Unlike a snapshot (which carries a `proof` array), the
+// manifest carries its signature under the `signature` key,
+// so the hashed body is the manifest minus that field. A
 // 'verified' status means the version list itself
 // (currentVersion, each version's url/hashValue,
 // voidedAt, supersededBy) is authentic independently of any
@@ -297,26 +331,68 @@ async function entryHashData(
 // manifest was signed under one of the pinned keys, so the
 // caller can require it rather than trusting any key the
 // manifest points at.
+//
+// The signature is one proof or an array of them. Each is
+// judged by its own suite; a proof in a suite this module
+// does not check is left out, so a proof added in a later
+// suite changes nothing here. The one answer stands for the
+// set (see setAnswer).
 export async function verifyManifestSignature(
   manifest: Record<string, unknown>,
   pinnedPlatformKeys?: ReadonlyArray<string>,
 ): Promise<ProofEntryResult | null> {
   // The manifest carries `signature`; the EPCIS events
   // document carries `transpareo:signature` (namespaced to
-  // pass EPCIS 2.0 schema validation). Same single-signature
-  // scheme, so accept either key.
-  const sig = (manifest['transpareo:signature']
-    ?? manifest.signature) as ManifestSignature | undefined
+  // pass EPCIS 2.0 schema validation). Same scheme, so
+  // accept either key.
+  const sig = manifest['transpareo:signature'] ?? manifest.signature
   if (!sig) return null
-  const documentHash = await hashDocument(manifest)
+  const proofs: unknown[] = Array.isArray(sig) ? sig : [sig]
+  const digests = documentDigests(manifest)
   const context = manifest['@context']
-  return verifyEntry(sig, 0, documentHash, context, pinnedPlatformKeys)
+  const checked = proofs.flatMap((proof, index) => isJcsProof(proof)
+    ? [verifyEntry(proof, index, digests, context, pinnedPlatformKeys)]
+    : [])
+  if (checked.length === 0) return UNCHECKED_SIGNATURE
+  return setAnswer(await Promise.all(checked))
+}
+
+// A proof this module checks: an object naming a JCS suite.
+function isJcsProof(proof: unknown): proof is ManifestSignature {
+  if (typeof proof !== 'object' || proof === null) return false
+  const { cryptosuite } = proof as { cryptosuite?: unknown }
+  return jcsSuiteCurves(cryptosuite) !== undefined
+}
+
+// A signature needs one verified proof, so one without any
+// proof this module checks fails.
+const UNCHECKED_SIGNATURE: ProofEntryResult = {
+  index: 0,
+  verificationMethod: '',
+  status: 'invalid',
+  proofValue: '',
+  pinned: false,
+  issuerPinned: false,
+  reason: `signature carries no ${EDDSA_JCS_2022} or ${ECDSA_JCS_2019} proof`
+}
+
+// The one answer for the checked proofs of a signature: a
+// proof that fails fails the set; else the proof verified
+// under a pin, else any verified one, else the first, whose
+// key host did not answer.
+function setAnswer(
+  results: ReadonlyArray<ProofEntryResult>
+): ProofEntryResult {
+  return results.find((r) => r.status === 'invalid')
+    ?? results.find((r) => r.pinned)
+    ?? results.find((r) => r.status === 'verified')
+    ?? results[0]
 }
 
 async function verifyEntry(
   proof: ManifestSignature,
   index: number,
-  documentHash: Uint8Array,
+  digests: DocumentDigests,
   context: unknown,
   pinnedPlatformKeys: ReadonlyArray<string> | undefined,
   pinnedIssuerKeys?: ReadonlyArray<string>,
@@ -329,6 +405,13 @@ async function verifyEntry(
     issuerPinned: false,
   }
 
+  const suite = proof.cryptosuite
+  const curves = jcsSuiteCurves(suite)
+  if (!curves) {
+    const reason = `unsupported cryptosuite ${String(suite)}`
+    return { ...base, status: 'invalid', reason }
+  }
+
   let signature: Uint8Array
   try {
     signature = decodeMultibaseBase58(proof.proofValue)
@@ -339,37 +422,45 @@ async function verifyEntry(
       reason: `bad signature encoding: ${describeError(err)}`,
     }
   }
-  if (signature.length !== 64) {
+  const lengths = signatureLengths(curves)
+  if (!lengths.includes(signature.length)) {
+    const expected = lengths.join(' or ')
     return {
       ...base,
       status: 'invalid',
-      reason: `signature is ${signature.length} bytes, expected 64`,
+      reason: `signature is ${signature.length} bytes, expected ${expected}`,
     }
   }
 
-  // Hashed once, when first needed: before any key is
+  // Whether the signature verifies under a key: never when
+  // the pair does not fit, else over the hashData of the
+  // key's hash. Hashed when first needed: before any key is
   // sought when there are pins to try, after the key
   // document otherwise, so an unpinned page starts every
   // entry's key read at once and aliases share one.
-  let hashing: Promise<Uint8Array> | undefined
-  const hashEntry = (): Promise<Uint8Array> =>
-    hashing ??= entryHashData(proof, documentHash, context)
+  const fault = (key: ProofKey): string | undefined =>
+    pairingFault(suite, curves, key, signature)
+  const verifies = async (key: ProofKey): Promise<boolean> => {
+    if (fault(key)) return false
+    const hashData = await entryHashData(proof, digests, context, key.type.hash)
+    return key.verify(signature, hashData)
+  }
 
   // The keys the page pins come first: a signature that
   // verifies under one needs no key document read.
   const pins = pinnedMultikeys(
-    [...(pinnedPlatformKeys ?? []), ...(pinnedIssuerKeys ?? [])], 'Ed25519'
+    [...(pinnedPlatformKeys ?? []), ...(pinnedIssuerKeys ?? [])], ...curves
   )
   const underPin = pins.length > 0
-    ? await pinVerifying(pins, signature, hashEntry)
+    ? await pinVerifying(pins, curves, verifies)
     : undefined
   if (underPin) {
     return verifiedEntry(base, underPin, pinnedPlatformKeys, pinnedIssuerKeys)
   }
 
-  let resolved: ResolvedKey
+  let resolved: ProofKey
   try {
-    resolved = await entryKey(proof.verificationMethod)
+    resolved = await entryKey(proof.verificationMethod, curves)
   } catch (err) {
     // A key its own document withdraws is invalid. Reported as
     // unreachable, an unpinned page would tolerate it.
@@ -377,20 +468,9 @@ async function verifyEntry(
     return { ...base, status, reason: describeError(err) }
   }
 
-  let hashData: Uint8Array
-  try {
-    hashData = await hashEntry()
-  } catch (err) {
-    return {
-      ...base,
-      status: 'invalid',
-      reason: `hashing failed: ${describeError(err)}`,
-    }
-  }
-
   let ok: boolean
   try {
-    ok = await resolved.verify(signature, hashData)
+    ok = await verifies(resolved)
   } catch (err) {
     return {
       ...base,
@@ -407,22 +487,45 @@ async function verifyEntry(
   // only call it a mismatch when the key the origin serves
   // now fails too.
   if (!ok) {
-    const fresh = await refetchedKey(proof.verificationMethod, resolved)
-    ok = fresh != null && await fresh.verify(signature, hashData)
+    const method = proof.verificationMethod
+    const fresh = await refetchedKey(method, resolved, curves)
+    ok = fresh != null && await verifies(fresh)
     if (fresh && ok) resolved = fresh
     if (!ok) {
       return {
         ...base,
         status: 'invalid',
-        reason: fresh
+        reason: fault(fresh ?? resolved) ?? (fresh
           ? 'signature verifies under no key the host publishes'
-          : 'signature does not verify under the published key',
+          : 'signature does not verify under the published key'),
       }
     }
   }
   return verifiedEntry(
     base, resolved.multibase, pinnedPlatformKeys, pinnedIssuerKeys
   )
+}
+
+// The signature lengths keys on the curves take.
+function signatureLengths(curves: ReadonlyArray<KeyCurve>): number[] {
+  const lengths = curves.map((c) => MULTIKEY_TYPES[c].signatureLength)
+  return [...new Set(lengths)]
+}
+
+// Why a key cannot carry this proof whatever its bytes: the
+// suite names another curve, or the signature's length is
+// not the key curve's. Nothing when the pair fits.
+function pairingFault(
+  suite: string,
+  curves: ReadonlyArray<KeyCurve>,
+  key: ProofKey,
+  signature: Uint8Array
+): string | undefined {
+  const { curve, signatureLength } = key.type
+  if (!curves.includes(curve)) return `${suite} takes no ${curve} key`
+  if (signature.length === signatureLength) return undefined
+  return `signature is ${signature.length} bytes, `
+    + `expected ${signatureLength} under ${curve}`
 }
 
 // A verified entry under `key`, flagged against both pin
@@ -447,71 +550,77 @@ function verifiedEntry(
 // The first pinned key the signature verifies under, by its
 // Multikey. A pin that cannot be imported, a check that
 // throws and hashing that fails all count as no match; the
-// document path reports the hashing failure.
+// document path reports such a failure.
 async function pinVerifying(
   pins: ReadonlyArray<ResolvedMultikey>,
-  signature: Uint8Array,
-  hashEntry: () => Promise<Uint8Array>
+  curves: ReadonlyArray<KeyCurve>,
+  verifies: (key: ProofKey) => Promise<boolean>
 ): Promise<string | undefined> {
-  for (const key of pins) {
-    const ok = await Promise.all([pinnedVerifier(key), hashEntry()])
-      .then(([verify, hashData]) => verify(signature, hashData))
-      .catch(() => false)
-    if (ok) return key.multibase
+  for (const pin of pins) {
+    const ok = await proofKey(pin, curves).then(verifies).catch(() => false)
+    if (ok) return pin.multibase
   }
   return undefined
 }
 
-// Imported pins, by Multikey: every entry of every version
-// tries the same few keys.
-const pinVerifiers = new Map<string, Promise<Ed25519Verifier>>()
-
-function pinnedVerifier(key: ResolvedMultikey): Promise<Ed25519Verifier> {
-  let verifier = pinVerifiers.get(key.multibase)
-  if (!verifier) {
-    verifier = buildVerifier(key.bytes.slice(2))
-    pinVerifiers.set(key.multibase, verifier)
-  }
-  return verifier
-}
-
-// Cache resolved keys by verificationMethod URL so two
-// proof entries pointing at the same key (rare, but
-// allowed) don't refetch + reimport. The map lives for the
-// page's lifetime. This does not widen the trust model:
-// with a platform key pinned, a swapped or poisoned
-// resolution document yields a key that fails the pin check
-// (its entry is never flagged `pinned`), so a cached entry
-// cannot upgrade a verdict; with no key pinned the verifier
-// already accepts whatever key each verificationMethod URL
-// returns, so caching the first response changes nothing
-// about what is trusted. Failed resolutions are evicted
-// below so a transient error doesn't poison a later retry.
-type Ed25519Verifier =
+type Verifier =
   (signature: Uint8Array, message: Uint8Array) => Promise<boolean>
 
-interface ResolvedKey {
-  readonly verify: Ed25519Verifier
+// A key a proof is checked under: its Multikey, its row in
+// the Multikey table (curve, hash, signature length) and a
+// check on its curve.
+interface ProofKey {
   readonly multibase: string
+  readonly type: MultikeyType
+  readonly verify: Verifier
 }
 
-const keyCache = new Map<string, Promise<ResolvedKey>>()
+// Imported keys by Multikey, for the page's lifetime: every
+// entry of every version tries the same few pins, and the
+// aliases of one key resolve to the same Multikey. A key is
+// kept by its own bytes, so keeping it cannot change which
+// key a proof is checked under.
+const proofKeys = new Map<string, Promise<ProofKey>>()
 
-function resolveVerificationKey(
-  method: string, bypassCache = false
-): Promise<ResolvedKey> {
-  let pending = bypassCache ? undefined : keyCache.get(method)
-  if (pending) return pending
-  pending = fetchAndImportKey(method, bypassCache)
+// The key a Multikey names. A Multikey of no curve in the
+// table names none; that is a key document error, the shape
+// a cached copy from before a key change has, and the
+// message names the curves the proof's suite takes.
+async function proofKey(
+  { multibase, bytes }: ResolvedMultikey, curves: ReadonlyArray<KeyCurve>
+): Promise<ProofKey> {
+  const type = multikeyType(bytes)
+  if (!type) {
+    const wanted = curves.join(' or ')
+    throw keyDocumentError(`publicKeyMultibase holds no ${wanted} multikey`)
+  }
+  let key = proofKeys.get(multibase)
+  if (!key) {
+    key = keyVerifier(bytes, type)
+      .then((verify) => ({ multibase, type, verify }))
+    proofKeys.set(multibase, key)
+  }
+  return key
+}
 
-  // A bypass replaces the memo: whatever the origin says
-  // now is what the rest of the page should verify against.
-  keyCache.set(method, pending)
-  // If the fetch fails, evict so a retry can attempt
-  // again. Without this a transient failure poisons the
-  // cache for the lifetime of the page.
-  pending.catch(() => keyCache.delete(method))
-  return pending
+// The check for a key on its own curve: Ed25519 below,
+// P-256 and P-384 through ./ecdsa, which hashes with the
+// curve's hash.
+async function keyVerifier(
+  bytes: Uint8Array, type: MultikeyType
+): Promise<Verifier> {
+  if (type.curve === 'Ed25519') return ed25519Verifier(bytes.slice(2))
+  const key = await importEcdsaPublicKey(bytes)
+  return (signature, message) => verifyEcdsa(key, signature, message)
+}
+
+// The key a method's document names, read past every cache
+// on request (see ./did-web, which keeps one read per
+// document for the page).
+async function methodKey(
+  method: string, curves: ReadonlyArray<KeyCurve>, bypassCache = false
+): Promise<ProofKey> {
+  return proofKey(await resolveMultikey(method, { bypassCache }), curves)
 }
 
 // The key an entry's method resolves to. A document that
@@ -519,12 +628,14 @@ function resolveVerificationKey(
 // from before the key was added, so it is worth one look past
 // them. A host that did not answer at all is not: the retry
 // would only spend a second timeout.
-async function entryKey(method: string): Promise<ResolvedKey> {
+async function entryKey(
+  method: string, curves: ReadonlyArray<KeyCurve>
+): Promise<ProofKey> {
   try {
-    return await resolveVerificationKey(method)
+    return await methodKey(method, curves)
   } catch (err) {
     if (!isKeyDocumentError(err)) throw err
-    const fresh = await freshKey(method)
+    const fresh = await freshKey(method, curves)
     if (!fresh) throw err
     return fresh
   }
@@ -533,9 +644,11 @@ async function entryKey(method: string): Promise<ResolvedKey> {
 // The key a method resolves to past every cache, or nothing
 // when the origin cannot answer either. A key the origin
 // withdraws is passed on, since that answer is final.
-async function freshKey(method: string): Promise<ResolvedKey | undefined> {
+async function freshKey(
+  method: string, curves: ReadonlyArray<KeyCurve>
+): Promise<ProofKey | undefined> {
   try {
-    const fresh = await resolveVerificationKey(method, true)
+    const fresh = await methodKey(method, curves, true)
     warnKeyChangedPastCaches(method)
     return fresh
   } catch (err) {
@@ -550,31 +663,17 @@ async function freshKey(method: string): Promise<ResolvedKey | undefined> {
 // tried: an identical key means the caches were honest and
 // there is nothing new to verify against.
 async function refetchedKey(
-  method: string, tried: ResolvedKey
-): Promise<ResolvedKey | undefined> {
-  let fresh: ResolvedKey
+  method: string, tried: ProofKey, curves: ReadonlyArray<KeyCurve>
+): Promise<ProofKey | undefined> {
+  let fresh: ProofKey
   try {
-    fresh = await resolveVerificationKey(method, true)
+    fresh = await methodKey(method, curves, true)
   } catch {
     return undefined
   }
   if (fresh.multibase === tried.multibase) return undefined
   warnKeyChangedPastCaches(method)
   return fresh
-}
-
-async function fetchAndImportKey(
-  method: string, bypassCache = false
-): Promise<ResolvedKey> {
-  const { multibase, bytes } = await resolveMultikey(method, { bypassCache })
-  // Multikey for Ed25519: 0xed 0x01 prefix + 32-byte raw
-  // key, then base58. Strip the two-byte prefix to get the
-  // 32 raw public-key bytes.
-  if (!isCurveMultikey(bytes, 'Ed25519')) {
-    throw keyDocumentError('publicKeyMultibase is not an Ed25519 multikey')
-  }
-  const rawKey = bytes.slice(2)
-  return { verify: await buildVerifier(rawKey), multibase }
 }
 
 // Build a verify function for a raw Ed25519 public key.
@@ -584,7 +683,7 @@ async function fetchAndImportKey(
 // what lets the chip verify on browsers older than the
 // native-Ed25519 floor (Chrome 137 / Firefox 129 / Safari
 // 17) instead of silently failing.
-async function buildVerifier(rawKey: Uint8Array): Promise<Ed25519Verifier> {
+async function ed25519Verifier(rawKey: Uint8Array): Promise<Verifier> {
   if (await hasNativeEd25519()) {
     // Import as SPKI, not 'raw': Firefox rejects 'raw' for
     // Ed25519 public keys (accepts only 'spki'/'jwk'), and

@@ -56,6 +56,10 @@ export interface ManifestVersion {
   }
 }
 
+// One Data Integrity proof over a whole document, in a JCS
+// suite: eddsa-jcs-2022 under an Ed25519 key, or
+// ecdsa-jcs-2019 under a P-256 or P-384 key. The verifier
+// also reads a `signature` that holds an array of them.
 export interface ManifestSignature {
   readonly type: string
   readonly cryptosuite: string

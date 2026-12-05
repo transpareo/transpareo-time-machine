@@ -101,8 +101,9 @@ function verifyManifest(): Promise<ArtefactSignatureState> {
 // carries one document signature under
 // `transpareo:signature` (a bare `signature` in older
 // files), the manifest's scheme, so the same verifier
-// checks it: JCS-canonical body minus that key, SHA-256,
-// Ed25519 under the resolved platform key. Each event's own
+// checks it: JCS-canonical body minus that key, under the
+// suite the proof names and the curve of the platform key
+// (Ed25519, P-256 or P-384). Each event's own
 // signature, there for a consumer that takes one event out,
 // is not re-checked here; it rides inside the signed body,
 // so the document signature already covers it. Idempotent:

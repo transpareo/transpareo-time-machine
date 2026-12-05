@@ -3,22 +3,53 @@
  * Copyright (C) 2026 Transpareo AG
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
- * Shared pieces of the W3C eddsa-jcs-2022 Data Integrity
- * construction, used by both the in-browser verifier
+ * Shared pieces of the two W3C JCS Data Integrity suites,
+ * eddsa-jcs-2022 (Ed25519) and ecdsa-jcs-2019 (P-256,
+ * P-384), used by both the in-browser verifier
  * (src/crypto/verify.ts) and the seed-side signer
  * (scripts/seed/signing.ts) so the two never drift.
  *
  * The signature covers
- *   hashData = SHA-256(JCS(proofConfig))
- *            || SHA-256(JCS(document))
+ *   hashData = H(JCS(proofConfig)) || H(JCS(document))
  * with the proof-config hash FIRST (per the spec; this is
- * the opposite order to eddsa-rdfc-2022). The document is
- * the unsecured body, its one integrity wrapper removed;
- * the proofConfig is the proof options minus `proofValue`,
- * carrying the document's `@context`.
+ * the opposite order to eddsa-rdfc-2022). H is the hash of
+ * the signing key's curve: SHA-256 for Ed25519 and P-256,
+ * SHA-384 for P-384. The document is the unsecured body,
+ * its one integrity wrapper removed; the proofConfig is the
+ * proof options minus `proofValue`, carrying the document's
+ * `@context`.
  */
 
+import { canonicalize } from './jcs'
+import type { KeyCurve, MultikeyType } from './did-web'
+
 export const EDDSA_JCS_2022 = 'eddsa-jcs-2022'
+export const ECDSA_JCS_2019 = 'ecdsa-jcs-2019'
+
+// The curves each JCS suite signs on.
+const SUITE_CURVES: Readonly<Record<string, ReadonlyArray<KeyCurve>>> = {
+  [EDDSA_JCS_2022]: ['Ed25519'],
+  [ECDSA_JCS_2019]: ['P-256', 'P-384']
+}
+
+// The curves the named suite signs on, or nothing for a
+// value that names no JCS suite.
+export function jcsSuiteCurves(
+  suite: unknown
+): ReadonlyArray<KeyCurve> | undefined {
+  if (typeof suite !== 'string' || !Object.hasOwn(SUITE_CURVES, suite)) {
+    return undefined
+  }
+  return SUITE_CURVES[suite]
+}
+
+// H(JCS(value)) under the hash of the key's curve.
+export async function jcsDigest(
+  value: unknown, hash: MultikeyType['hash']
+): Promise<Uint8Array> {
+  const bytes = new TextEncoder().encode(canonicalize(value))
+  return new Uint8Array(await crypto.subtle.digest(hash, bytes))
+}
 
 // The proof configuration the suite hashes: the proof
 // options without `proofValue`, carrying the document's
@@ -56,7 +87,7 @@ export function unsecuredDocument(
   return body
 }
 
-// Join the two SHA-256 digests into the signing input.
+// Join the two digests into the signing input.
 export function joinHashes(
   proofConfigHash: Uint8Array, documentHash: Uint8Array,
 ): Uint8Array {
