@@ -31,7 +31,7 @@ import {
   eventNote, eventTime, eventVersion,
   type EpcisDocument, type EpcisObjectEvent
 } from '@/epcis'
-import type { ProofEntryResult } from '@/crypto/verify'
+import type { SignatureResult } from '@/crypto/verify'
 
 // ---- Active archive (manifest is the entry-point
 // artefact; events sidecar and EPCIS document are
@@ -45,8 +45,8 @@ export const versionStates =
 // artefact: the manifest's version list, the events
 // sidecar, or the dynamic-data document. 'pending' until
 // the check resolves; 'absent' when the artefact carries
-// no signature; otherwise the resolved proof entry result.
-export type SignatureProofState = ProofEntryResult | 'absent' | 'pending'
+// no signature; otherwise the resolved signature result.
+export type SignatureProofState = SignatureResult | 'absent' | 'pending'
 
 // Manifest version-list signature (shared across versions).
 export const manifestProofState = signal<SignatureProofState>('pending')

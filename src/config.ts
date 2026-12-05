@@ -112,10 +112,10 @@ export interface TimeMachineConfig {
   // of platform Multikeys (publicKeyMultibase, 'z' +
   // Base58Btc of the multicodec-prefixed public key:
   // 0xED01 for the Ed25519 keys eddsa-jcs snapshots are
-  // signed with, 0x8024 for the P-256 keys ecdsa-sd
-  // snapshots use) the SPA trusts as the platform-side
-  // proof keys. A set rather than one key because a
-  // publisher's history can span both suites, and because
+  // signed with, 0x8024 and 0x8124 for the P-256 and P-384
+  // keys of the ECDSA suites) the SPA trusts as the
+  // platform-side proof keys. A set, because a publisher's
+  // history can span several suites and curves, and because
   // rotation keeps retired-but-sound keys verifiable for
   // historical snapshots; the host shell lists every
   // non-compromised version, current first. Used for two

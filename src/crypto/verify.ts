@@ -43,8 +43,9 @@
  * aliases of one authority shared a single signature).
  *
  * The platform issues ecdsa-sd-2023 snapshots now (see
- * ./dispatch); this path verifies the eddsa-jcs-2022
- * snapshots signed before. The latest of those carry one
+ * ./dispatch); this path verifies a snapshot whose proof set
+ * is in a JCS suite, as the eddsa-jcs-2022 snapshots signed
+ * before carry it. The latest of those carry one
  * entry per authority, each naming its key's did:web
  * entry; earlier ones carry several aliases per key: the
  * issuer key under its HTTPS host, did:web and, on the
@@ -100,6 +101,11 @@ export interface ProofEntryResult {
   readonly index: number
   readonly verificationMethod: string
   readonly status: ProofEntryStatus
+
+  // The suite the entry was judged under, as its proof
+  // names it.
+  readonly cryptosuite?: string
+
   // The entry's signature value, kept on the result for
   // display. Each entry is signed independently now, so it
   // no longer identifies an authority; grouping is by the
@@ -153,11 +159,16 @@ export interface VerificationResult {
   readonly mode: VerificationMode
 
   // The Data Integrity cryptosuite that produced this
-  // result (`eddsa-jcs-2022` or `ecdsa-sd-2023`), stamped
-  // by the dispatcher so the proof modal can label which
-  // suite the active snapshot was verified under. Absent
-  // when a single-suite verifier is called directly.
+  // result (a JCS suite or `ecdsa-sd-2023`), stamped by the
+  // dispatcher so the proof modal can label which suite the
+  // active snapshot was verified under. Absent when a
+  // single-suite verifier is called directly.
   readonly cryptosuite?: string
+
+  // Set by the dispatcher: the proofs in a suite this build
+  // does not verify. They count neither for nor against the
+  // document.
+  readonly unchecked?: ReadonlyArray<UncheckedProof>
 
   // Set by the dispatcher when the document's proof names
   // a cryptosuite this build does not ship: no entry was
@@ -165,6 +176,20 @@ export interface VerificationResult {
   // proof format is not supported" rather than a failed
   // verification.
   readonly unsupportedSuite?: string
+}
+
+// A proof in a suite this build does not verify, named so a
+// reader can see it was not checked.
+export interface UncheckedProof {
+  readonly cryptosuite: string
+  readonly verificationMethod: string
+}
+
+// The answer for a whole-document signature: the one result
+// that stands for its set of proofs, and each checked
+// proof's own, `index` its place in the signature.
+export interface SignatureResult extends ProofEntryResult {
+  readonly proofs?: ReadonlyArray<ProofEntryResult>
 }
 
 export type VerificationMode = 'default' | 'strict'
@@ -340,7 +365,7 @@ async function entryHashData(
 export async function verifyManifestSignature(
   manifest: Record<string, unknown>,
   pinnedPlatformKeys?: ReadonlyArray<string>,
-): Promise<ProofEntryResult | null> {
+): Promise<SignatureResult | null> {
   // The manifest carries `signature`; the EPCIS events
   // document carries `transpareo:signature` (namespaced to
   // pass EPCIS 2.0 schema validation). Same scheme, so
@@ -354,7 +379,8 @@ export async function verifyManifestSignature(
     ? [verifyEntry(proof, index, digests, context, pinnedPlatformKeys)]
     : [])
   if (checked.length === 0) return UNCHECKED_SIGNATURE
-  return setAnswer(await Promise.all(checked))
+  const results = await Promise.all(checked)
+  return { ...setAnswer(results), proofs: results }
 }
 
 // A proof this module checks: an object naming a JCS suite.
@@ -366,14 +392,15 @@ function isJcsProof(proof: unknown): proof is ManifestSignature {
 
 // A signature needs one verified proof, so one without any
 // proof this module checks fails.
-const UNCHECKED_SIGNATURE: ProofEntryResult = {
+const UNCHECKED_SIGNATURE: SignatureResult = {
   index: 0,
   verificationMethod: '',
   status: 'invalid',
   proofValue: '',
   pinned: false,
   issuerPinned: false,
-  reason: `signature carries no ${EDDSA_JCS_2022} or ${ECDSA_JCS_2019} proof`
+  reason: `signature carries no ${EDDSA_JCS_2022} or ${ECDSA_JCS_2019} proof`,
+  proofs: []
 }
 
 // The one answer for the checked proofs of a signature: a
@@ -397,15 +424,16 @@ async function verifyEntry(
   pinnedPlatformKeys: ReadonlyArray<string> | undefined,
   pinnedIssuerKeys?: ReadonlyArray<string>,
 ): Promise<ProofEntryResult> {
+  const suite = proof.cryptosuite
   const base = {
     index,
     verificationMethod: proof.verificationMethod,
+    cryptosuite: suite,
     proofValue: proof.proofValue,
     pinned: false,
     issuerPinned: false,
   }
 
-  const suite = proof.cryptosuite
   const curves = jcsSuiteCurves(suite)
   if (!curves) {
     const reason = `unsupported cryptosuite ${String(suite)}`

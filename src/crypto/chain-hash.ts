@@ -10,13 +10,16 @@
  * verifier widget (verifier-chain.ts). One module so producer
  * and consumers cannot drift apart.
  *
- * A flat eddsa-jcs snapshot chains on the SHA-256 of its
- * JCS-canonical body (proof removed). An ecdsa-sd snapshot is
- * a Verifiable Credential and chains on the SHA-256 over its
- * RDFC canonical statements, which equals the issuer's
- * mandatory-statements hash because the public view reveals
- * exactly the mandatory statements. A migrated DPP's history
- * can cross that boundary, so the hash is chosen per snapshot.
+ * A flat snapshot, its proof set in a JCS suite, chains on
+ * the SHA-256 of its JCS-canonical body (proof removed). An
+ * ecdsa-sd snapshot is a Verifiable Credential and chains on
+ * the SHA-256 over its RDFC canonical statements, on either
+ * curve. Under a P-256 issuer that equals the issuer's
+ * mandatory-statements hash, because the public view reveals
+ * exactly the mandatory statements; a P-384 issuer hashes
+ * those with SHA-384, and the chain keeps SHA-256. A migrated
+ * DPP's history can cross the format boundary, so the hash is
+ * chosen per snapshot.
  */
 
 import { canonicalize } from './jcs'
@@ -52,7 +55,7 @@ export async function hashDocument(
   return sha256Utf8(canonicalize(unsecuredDocument(asRecord(document))))
 }
 
-// Hex form of hashDocument: a flat eddsa-jcs snapshot's chain
+// Hex form of hashDocument: a flat JCS snapshot's chain
 // hash.
 export async function hexHashOfSnapshotBody(
   snapshot: HashableDoc,
@@ -62,9 +65,9 @@ export async function hexHashOfSnapshotBody(
 
 // The hash a snapshot contributes to the version chain, per
 // its format: the RDFC statements hash for a VC-shaped
-// ecdsa-sd snapshot, the JCS body hash for a flat eddsa-jcs
-// one. The walker must pick per prior-version format, since a
-// chain can cross the cryptosuite boundary mid-history.
+// ecdsa-sd snapshot, the JCS body hash for a flat one. The
+// walker must pick per prior-version format, since a chain
+// can cross the cryptosuite boundary mid-history.
 export async function hexChainHashOfSnapshot(
   snapshot: HashableDoc,
 ): Promise<string> {

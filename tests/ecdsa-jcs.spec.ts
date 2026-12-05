@@ -31,7 +31,7 @@ import {
   proofConfig, unsecuredDocument, joinHashes,
 } from '../src/crypto/eddsa-jcs'
 import type {
-  ProofEntryResult, VerificationResult,
+  ProofEntryResult, SignatureResult, VerificationResult,
 } from '../src/crypto/verify'
 import type { ManifestSignature } from '../src/archive'
 import {
@@ -481,6 +481,63 @@ describe('a legacy snapshot proof set on ecdsa-jcs-2019', () => {
   })
 })
 
+// A lone snapshot reaches the proof-set verifier through the
+// dispatch, which routes each proof by its own suite.
+describe.each(['P-256', 'P-384'] as const)(
+  'a lone snapshot signed in ecdsa-jcs-2019 on %s', (curve) => {
+    async function signedSnapshot(): Promise<{
+      doc: Record<string, unknown>, issuer: Signer
+    }> {
+      const issuer = await makeSigner(curve)
+      const platform = await makeSigner(curve)
+      const body = { version: 1, publishedAt: '2027-01-10T09:00:00Z' }
+      const proof = [
+        await signProof(issuer, body, {
+          verificationMethod: 'did:web:issuer.example#key-1'
+        }),
+        await signProof(platform, body)
+      ]
+      serveDid({ 'key-5': platform.multibase })
+      return { doc: { ...body, proof }, issuer }
+    }
+
+    async function dispatch(): Promise<
+      typeof import('../src/crypto/dispatch')
+    > {
+      vi.resetModules()
+      return import('../src/crypto/dispatch')
+    }
+
+    it('is routed to the proof-set verifier', async () => {
+      const { doc, issuer } = await signedSnapshot()
+      const { verifyDpp } = await dispatch()
+
+      const v = await verifyDpp(doc, {
+        verifyOptions: { pinnedIssuerKeys: [issuer.multibase] }
+      })
+
+      expect(v.cryptosuite).toBe(ECDSA_JCS_2019)
+      expect(v.unchecked).toEqual([])
+    })
+
+    it('verifies both proofs on the flat result', async () => {
+      const { doc, issuer } = await signedSnapshot()
+      const { verifySnapshotAnySuite } = await dispatch()
+
+      const result = await verifySnapshotAnySuite(doc, {
+        pinnedIssuerKeys: [issuer.multibase]
+      })
+
+      expect(result.verdict).toBe('authentic')
+      expect(result.unsupportedSuite).toBeUndefined()
+      expect(result.entries.map((e) => e.status)).
+        toEqual(['verified', 'verified'])
+      expect(result.entries.map((e) => e.cryptosuite)).
+        toEqual([ECDSA_JCS_2019, ECDSA_JCS_2019])
+    })
+  }
+)
+
 // ─── Suite and key ───────────────────────────────────
 
 describe('a proof whose suite and key do not pair', () => {
@@ -605,7 +662,7 @@ describe('a signature given as an array of proofs', () => {
     proofs: ReadonlyArray<unknown>,
     pins: ReadonlyArray<string> | undefined,
     keys: Readonly<Record<string, string>> = {}
-  ): Promise<ProofEntryResult | null> {
+  ): Promise<SignatureResult | null> {
     serveDid(keys)
     const { verifyManifestSignature } = await verifier()
     return verifyManifestSignature({ ...MANIFEST, signature: proofs }, pins)
@@ -624,6 +681,42 @@ describe('a signature given as an array of proofs', () => {
 
     expect(entry).toMatchObject({
       status: 'verified', pinned: true, keyMultibase: p384.multibase
+    })
+  })
+
+  // The answer stands for the set; the details show each
+  // proof under its own suite and key.
+  it('keeps each checked proof\'s own result by its place', async () => {
+    const p384 = await makeSigner('P-384')
+    const ed25519 = await makeSigner('Ed25519')
+    const proofs = [
+      await signProof(p384, MANIFEST),
+      UNKNOWN,
+      await signProof(ed25519, MANIFEST, { verificationMethod: OTHER_METHOD })
+    ]
+    const keys = { 'key-5': p384.multibase, 'key-9': ed25519.multibase }
+
+    const entry = await verifySet(proofs, [p384.multibase], keys)
+
+    expect(entry?.proofs?.map((p) => [p.index, p.cryptosuite, p.keyMultibase]))
+      .toEqual([
+        [0, ECDSA_JCS_2019, p384.multibase],
+        [2, EDDSA_JCS_2022, ed25519.multibase]
+      ])
+  })
+
+  it('keeps the one proof of an object signature', async () => {
+    const ours = await makeSigner('P-384')
+    serveDid({})
+    const { verifyManifestSignature } = await verifier()
+
+    const entry = await verifyManifestSignature(
+      await signedManifest(ours), [ours.multibase]
+    )
+
+    expect(entry?.proofs).toHaveLength(1)
+    expect(entry?.proofs?.[0]).toMatchObject({
+      index: 0, cryptosuite: ECDSA_JCS_2019, keyMultibase: ours.multibase
     })
   })
 

@@ -64,7 +64,8 @@ describe('ecdsaVerificationResult', () => {
     expect(result.entries.map((e) => e.keyMultibase)).
       toEqual([ISSUER_KEY, PLATFORM_KEY])
     expect(result.entries.every((e) => e.status === 'verified')).toBe(true)
-    expect(result.cryptosuite).toBe('ecdsa-sd-2023')
+    expect(result.entries.map((e) => e.cryptosuite)).
+      toEqual(['ecdsa-sd-2023', 'ecdsa-sd-2023'])
   })
 
   it('counts one authority per distinct verified key', () => {

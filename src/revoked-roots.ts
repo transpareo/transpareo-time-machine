@@ -235,11 +235,12 @@ function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
-// Hex sha256 of the decoded multikey bytes. Multikey
-// for Ed25519 is `z` + Base58Btc(0xED01 prefix + 32
-// raw key) = 34 bytes; both sides hash the full 34
-// bytes so the fingerprint is canonical regardless of
-// how PEM/DER wraps the same key downstream.
+// Hex sha256 of the decoded multikey bytes. A Multikey
+// is `z` + Base58Btc(multicodec prefix + public key): 34
+// bytes for Ed25519, 35 for P-256, 51 for P-384; both
+// sides hash the full multikey so the fingerprint is
+// canonical regardless of how PEM/DER wraps the same key
+// downstream.
 async function fingerprintOfMultikey(multibase: string): Promise<string> {
   const bytes = decodeMultibaseBase58(multibase)
   const digest = await crypto.subtle.digest('SHA-256', asBuffer(bytes))

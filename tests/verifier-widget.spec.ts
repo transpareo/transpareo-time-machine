@@ -232,9 +232,9 @@ describe('dpp-verifier: the current version against the manifest', () => {
   })
 })
 
-// The widget verifies strictly: every proof must verify, and
-// an eddsa-jcs set must also carry two distinct keys, the
-// rule the chip holds it to.
+// The widget verifies strictly: every proof in a suite it
+// checks must verify, and an eddsa-jcs set must also carry
+// two distinct keys, the rule the chip holds it to.
 describe('dpp-verifier: eddsa-jcs proof sets', () => {
   const SNAPSHOT_URL = `${ORIGIN}/${HANDLE}/dpp/${CODE}/v/1.json`
 

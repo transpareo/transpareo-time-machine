@@ -36,9 +36,9 @@
  *                          (z-prefixed), whitespace-
  *                          separated: Ed25519 for
  *                          eddsa-jcs-2022 proofs, P-256
- *                          for ecdsa-sd-2023 ones, P-256
- *                          or P-384 for ecdsa-jcs-2019
- *                          ones, and a publisher's history
+ *                          or P-384 for ecdsa-sd-2023 and
+ *                          ecdsa-jcs-2019 ones, and a
+ *                          publisher's history
  *                          can span them. Rotation keeps
  *                          retired-but-sound keys in the
  *                          set. Entries are grouped by
@@ -54,8 +54,9 @@
  *                          fetched key is equally trusted.
  *                          Pinned or not, a snapshot is
  *                          authentic when it carries a
- *                          proof and every proof verifies;
- *                          an eddsa-jcs-2022 set also needs
+ *                          proof in a suite the widget
+ *                          checks and every such proof
+ *                          verifies; a JCS set also needs
  *                          its proofs under at least two
  *                          distinct keys, as on the chip.
  *

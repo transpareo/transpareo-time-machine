@@ -6,8 +6,9 @@
  * Cryptosuite dispatch for a DPP proof set. Each Data
  * Integrity proof names its `cryptosuite` and is judged by
  * its own:
- *   - eddsa-jcs-2022  -> the whole-document Ed25519 proof
- *     set (multi-authority), unchanged;
+ *   - eddsa-jcs-2022, ecdsa-jcs-2019 -> the whole-document
+ *     proof set (multi-authority) on Ed25519, or on P-256
+ *     and P-384;
  *   - ecdsa-sd-2023   -> the selective-disclosure path on
  *     P-256 and P-384, verifying every derived proof the
  *     snapshot carries (issuer + platform counter-signature)
@@ -24,14 +25,14 @@
 
 import {
   verifySnapshot, type VerificationResult, type VerifyOptions,
-  type ProofCarrier, type ProofEntryResult,
+  type ProofCarrier, type ProofEntryResult, type UncheckedProof
 } from './verify'
 import {
   prepareDerivedProof, verifyPreparedProof, sdKeyType,
   ECDSA_SD_2023, ECDSA_SD_CURVES,
   type DerivedVerifyResult, type PreparedDerivedProof
 } from './ecdsa-sd'
-import { EDDSA_JCS_2022 } from './eddsa-jcs'
+import { ECDSA_JCS_2019, EDDSA_JCS_2022, jcsSuiteCurves } from './eddsa-jcs'
 import {
   resolveMultikey, warnKeyChangedPastCaches,
   keyDocumentError, isKeyDocumentError, isKeyRefusedError,
@@ -61,16 +62,14 @@ export interface EcdsaProofResult {
   readonly result: DerivedVerifyResult
 }
 
-// A proof in a suite this build does not verify, named so a
-// reader can see it was not checked.
-export interface UncheckedProof {
-  readonly cryptosuite: string
-  readonly verificationMethod: string
-}
+// The JCS suites a whole-document proof set is judged under.
+type JcsSuite = typeof EDDSA_JCS_2022 | typeof ECDSA_JCS_2019
 
 export type DppVerification = (
   | {
-      readonly cryptosuite: typeof EDDSA_JCS_2022
+      // The suite of the first judged proof; each entry of
+      // the result names its own.
+      readonly cryptosuite: JcsSuite
       readonly result: VerificationResult
     }
   | {
@@ -96,21 +95,25 @@ export interface DispatchOptions {
   readonly resolveIssuerKey?: IssuerKeyResolver
 }
 
-// The suites a snapshot's proofs are judged under.
-const KNOWN_SUITES: ReadonlyArray<unknown> = [EDDSA_JCS_2022, ECDSA_SD_2023]
+// A proof in a suite a snapshot is judged under: ecdsa-sd
+// or one of the JCS suites.
+function isKnown(proof: Record<string, unknown>): boolean {
+  return proof.cryptosuite === ECDSA_SD_2023
+    || jcsSuiteCurves(proof.cryptosuite) !== undefined
+}
 
 export async function verifyDpp(
   document: Record<string, unknown>,
   opts: DispatchOptions = {},
 ): Promise<DppVerification> {
   const proofs = proofList(document.proof)
-  const known = proofs.filter((p) => KNOWN_SUITES.includes(p.cryptosuite))
+  const known = proofs.filter(isKnown)
   if (known.length === 0) return unsupported(proofs)
   const unchecked = proofs.filter((p) => !known.includes(p)).map(uncheckedOf)
 
   // One ecdsa-sd proof makes the document a credential, and
   // every known proof is then judged as one, so a proof in
-  // the other known suite fails there.
+  // a JCS suite fails there.
   if (known.some((p) => p.cryptosuite === ECDSA_SD_2023)) {
     const results = await verifyEcdsaSd(document, known, opts)
     return { cryptosuite: ECDSA_SD_2023, results, unchecked }
@@ -122,7 +125,8 @@ export async function verifyDpp(
   const result = await verifySnapshot(
     judged as ProofCarrier, opts.verifyOptions,
   )
-  return { cryptosuite: EDDSA_JCS_2022, result, unchecked }
+  const cryptosuite = known[0].cryptosuite as JcsSuite
+  return { cryptosuite, result, unchecked }
 }
 
 // A document with no proof this build can judge: none at all,
@@ -154,15 +158,10 @@ export interface SnapshotVerifyOptions extends VerifyOptions {
   readonly resolveIssuerKey?: IssuerKeyResolver
 }
 
-// The flat result plus the proofs no suite here checked, so
-// a surface can list them beside the judged entries.
-export interface SnapshotVerification extends VerificationResult {
-  readonly unchecked?: ReadonlyArray<UncheckedProof>
-}
-
 // Verify a snapshot under whichever cryptosuites its proofs
 // declare, and answer in the single VerificationResult
-// shape both verification surfaces read: the SPA's
+// shape both verification surfaces read, the proofs no
+// suite here checked listed on it: the SPA's
 // verification chip and proof modal, and the standalone
 // <dpp-verifier> widget. Each keeps its own pin sets (the
 // SPA's come off the host element's attributes, the widget's
@@ -172,17 +171,17 @@ export interface SnapshotVerification extends VerificationResult {
 export async function verifySnapshotAnySuite(
   document: Record<string, unknown>,
   opts: SnapshotVerifyOptions = {},
-): Promise<SnapshotVerification> {
+): Promise<VerificationResult> {
   const v = await verifyDpp(document, {
     verifyOptions: opts,
     resolveIssuerKey: opts.resolveIssuerKey,
   })
   const { unchecked } = v
-  if (v.cryptosuite === EDDSA_JCS_2022) {
-    return { ...v.result, cryptosuite: v.cryptosuite, unchecked }
-  }
   if (v.cryptosuite === ECDSA_SD_2023) {
     return { ...ecdsaVerificationResult(v.results, opts), unchecked }
+  }
+  if (v.cryptosuite !== 'unknown') {
+    return { ...v.result, cryptosuite: v.cryptosuite, unchecked }
   }
   return {
     entries: [],
@@ -227,6 +226,7 @@ export function ecdsaVerificationResult(
     return {
       index,
       verificationMethod: r.verificationMethod,
+      cryptosuite: ECDSA_SD_2023,
       status: ok ? 'verified' : 'invalid',
       proofValue: r.proofValue,
       pinned: ok && key != null && platformPins.includes(key),
@@ -261,13 +261,13 @@ export function ecdsaVerificationResult(
 
 // True when the document is authentic under whichever
 // suite verified it: the aggregate 'authentic' verdict for
-// eddsa-jcs, or the derived-proof pass for ecdsa-sd.
+// a JCS proof set, or the derived-proof pass for ecdsa-sd.
 export function dppIsAuthentic(v: DppVerification): boolean {
-  if (v.cryptosuite === EDDSA_JCS_2022) return v.result.verdict === 'authentic'
   if (v.cryptosuite === ECDSA_SD_2023) {
     return ecdsaVerificationResult(v.results, {}).verdict === 'authentic'
   }
-  return false
+  if (v.cryptosuite === 'unknown') return false
+  return v.result.verdict === 'authentic'
 }
 
 // Verify each ecdsa-sd derived proof among the known ones. A
