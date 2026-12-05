@@ -3,117 +3,155 @@
  * Copyright (C) 2026 Transpareo AG
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
- * P-256 (secp256r1) ECDSA verification for the
- * ecdsa-sd-2023 cryptosuite, over the platform WebCrypto.
+ * ECDSA verification on P-256 (secp256r1) and P-384
+ * (secp384r1) for the ecdsa-sd-2023 cryptosuite, over the
+ * platform WebCrypto.
  *
  * Two shapes of key arrive in an ecdsa-sd proof, both as
  * compressed points:
  *   - the issuer key, resolved from the verificationMethod
- *     as a P-256 Multikey (multicodec 0x8024 || 33-byte
- *     compressed point);
+ *     as a Multikey (multicodec prefix || compressed point);
  *   - the proof-scoped ephemeral key, carried in the
- *     proofValue as the 35-byte Multikey bytes.
- * WebCrypto's importKey('raw', ...) accepts only the
- * 65-byte uncompressed encoding, so we decompress the
- * point ourselves (P-256's field prime is 3 mod 4, so the
- * square root is a single modular exponentiation). Unlike
- * Ed25519, ECDSA P-256 is universally available in
+ *     proofValue as the same Multikey bytes.
+ * WebCrypto's importKey('raw', ...) is only sure to accept
+ * the uncompressed encoding, so we decompress the point
+ * ourselves (both field primes are 3 mod 4, so the square
+ * root is a single modular exponentiation). Unlike Ed25519,
+ * ECDSA on both curves is universally available in
  * crypto.subtle, so there is no vendored curve fallback.
  *
- * Signatures are the raw r || s form (64 bytes), which is
- * what both the base signature and the per-statement
- * signatures use; no DER wrapping.
+ * Signatures are the raw r || s form (64 bytes on P-256,
+ * 96 on P-384), with no DER wrapping. The key's curve
+ * picks the hash and the signature length.
  */
 
 import { asBuffer } from './buffer'
+import { MULTIKEY_TYPES, isCurveMultikey, type KeyCurve } from './did-web'
 
-// secp256r1 field prime, curve coefficients, and the
-// (p + 1) / 4 exponent used for the square root.
-const P =
-  0xffffffff00000001000000000000000000000000ffffffffffffffffffffffffn
-const A = P - 3n
-const B =
-  0x5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604bn
-const SQRT_EXP = (P + 1n) / 4n
+type EcdsaCurve = Exclude<KeyCurve, 'Ed25519'>
 
-// Multicodec varint for p256-pub (0x1200), prefixing a
-// 33-byte compressed point in a Multikey.
-const P256_MULTIKEY_PREFIX = Uint8Array.of(0x80, 0x24)
+// A big-endian hex constant, written in parts that fit a
+// line.
+const hex = (...parts: string[]): bigint => BigInt(`0x${parts.join('')}`)
 
-const ECDSA_VERIFY = { name: 'ECDSA', hash: 'SHA-256' } as const
-const P256_KEY = { name: 'ECDSA', namedCurve: 'P-256' } as const
+// Field prime p, coefficient b and coordinate size in
+// bytes, from SEC 2; the coefficient a is p - 3 on both.
+const CURVES: Readonly<Record<EcdsaCurve, {
+  readonly p: bigint
+  readonly b: bigint
+  readonly size: number
+}>> = {
+  'P-256': {
+    p: 2n ** 256n - 2n ** 224n + 2n ** 192n + 2n ** 96n - 1n,
+    b: hex('5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604b'),
+    size: 32
+  },
+  'P-384': {
+    p: 2n ** 384n - 2n ** 128n - 2n ** 96n + 2n ** 32n - 1n,
+    b: hex(
+      'b3312fa7e23ee7e4988e056be3f82d19181d9c6efe814112',
+      '0314088f5013875ac656398d8a2ed19d2a85c8edd3ec2aef'
+    ),
+    size: 48
+  }
+}
 
-// Import a P-256 public key for verification. Accepts the
-// 65-byte uncompressed form, the 33-byte compressed form,
-// or the 35-byte P-256 Multikey (0x8024 prefix); the
-// compressed forms are decompressed first.
-export async function importP256PublicKey(
-  key: Uint8Array,
+// Import an ECDSA public key for verification. The length
+// names the curve and the encoding: the uncompressed point
+// (65 or 97 bytes), the compressed point (33 or 49) or the
+// Multikey (35 or 51), whose prefix must name the same
+// curve. The compressed forms are decompressed first.
+export async function importEcdsaPublicKey(
+  key: Uint8Array
 ): Promise<CryptoKey> {
-  // Decompression rejects malformed keys synchronously;
-  // awaiting inside an async function turns those throws
-  // into a rejected promise, so every failure path is a
-  // rejection the caller handles uniformly.
-  const uncompressed = toUncompressed(key)
+  // Decoding rejects malformed keys synchronously; inside
+  // an async function those throws become a rejected
+  // promise, so every failure path is a rejection the
+  // caller handles uniformly.
+  const curve = curveOf(key)
+  const point = toUncompressed(key, curve)
   return crypto.subtle.importKey(
-    'raw', asBuffer(uncompressed), P256_KEY, false, ['verify'],
+    'raw', asBuffer(point), { name: 'ECDSA', namedCurve: curve }, false,
+    ['verify']
   )
 }
 
-// Verify a raw (r || s, 64-byte) ECDSA/SHA-256 signature.
-export function verifyP256(
-  key: CryptoKey, signature: Uint8Array, message: Uint8Array,
+// Verify a raw r || s signature under the hash and the
+// signature length of the key's own curve.
+export function verifyEcdsa(
+  key: CryptoKey, signature: Uint8Array, message: Uint8Array
 ): Promise<boolean> {
-  if (signature.length !== 64) return Promise.resolve(false)
+  const curve = (key.algorithm as Partial<EcKeyAlgorithm>).namedCurve
+  if (!isEcdsaCurve(curve)) return Promise.resolve(false)
+
+  const { hash, signatureLength } = MULTIKEY_TYPES[curve]
+  if (signature.length !== signatureLength) return Promise.resolve(false)
   return crypto.subtle.verify(
-    ECDSA_VERIFY, key, asBuffer(signature), asBuffer(message),
+    { name: 'ECDSA', hash }, key, asBuffer(signature), asBuffer(message)
   )
 }
 
-function toUncompressed(key: Uint8Array): Uint8Array {
-  if (key.length === 65) {
-    if (key[0] !== 0x04) throw new Error('malformed uncompressed P-256 point')
-    return key
-  }
-  if (key.length === 35) {
-    if (key[0] !== P256_MULTIKEY_PREFIX[0]
-      || key[1] !== P256_MULTIKEY_PREFIX[1]) {
-      throw new Error('not a P-256 Multikey (expected 0x8024 prefix)')
-    }
-    return decompressPoint(key.subarray(2))
-  }
-  if (key.length === 33) return decompressPoint(key)
-  throw new Error(`unexpected P-256 key length ${key.length}`)
+function isEcdsaCurve(name: unknown): name is EcdsaCurve {
+  return typeof name === 'string' && Object.hasOwn(CURVES, name)
 }
 
-// Recover the full point from a 33-byte compressed
-// encoding (0x02/0x03 parity byte || X). Rejects a byte
-// that is not a valid parity prefix, an X outside the
-// field, and an X for which no square root exists (the
-// point is not on the curve).
-function decompressPoint(compressed: Uint8Array): Uint8Array {
+// The curve one of whose three encodings has the key's
+// length.
+function curveOf(key: Uint8Array): EcdsaCurve {
+  for (const curve of Object.keys(CURVES) as EcdsaCurve[]) {
+    const { size } = CURVES[curve]
+    const lengths = [1 + size, 1 + 2 * size, MULTIKEY_TYPES[curve].length]
+    if (lengths.includes(key.length)) return curve
+  }
+  throw new Error(`unexpected ECDSA key length ${key.length}`)
+}
+
+function toUncompressed(key: Uint8Array, curve: EcdsaCurve): Uint8Array {
+  const { size } = CURVES[curve]
+  if (key.length === 1 + size) return decompressPoint(key, curve)
+  if (key.length === 1 + 2 * size) {
+    if (key[0] === 0x04) return key
+    throw new Error(`malformed uncompressed ${curve} point`)
+  }
+  if (!isCurveMultikey(key, curve)) {
+    throw new Error(`not a ${curve} Multikey`)
+  }
+  return decompressPoint(key.subarray(2), curve)
+}
+
+// Recover the full point from a compressed encoding
+// (0x02/0x03 parity byte || X). Rejects a byte that is not
+// a valid parity prefix, an X outside the field, and an X
+// for which no square root exists (the point is not on the
+// curve).
+function decompressPoint(
+  compressed: Uint8Array, curve: EcdsaCurve
+): Uint8Array {
+  const { p, b, size } = CURVES[curve]
   const prefix = compressed[0]
   if (prefix !== 0x02 && prefix !== 0x03) {
-    throw new Error('malformed compressed P-256 point')
+    throw new Error(`malformed compressed ${curve} point`)
   }
   const x = bytesToBigInt(compressed.subarray(1))
-  if (x >= P) throw new Error('compressed P-256 X out of field range')
+  if (x >= p) throw new Error(`compressed ${curve} X out of field range`)
 
-  const rhs = (x * x * x + A * x + B) % P
-  let y = modPow(rhs, SQRT_EXP, P)
-  if ((y * y) % P !== rhs) {
-    throw new Error('compressed P-256 point is not on the curve')
+  // y^2 = x^3 + ax + b, and with p = 3 mod 4 a root is
+  // rhs^((p + 1) / 4).
+  const rhs = (x * x * x + (p - 3n) * x + b) % p
+  let y = modPow(rhs, (p + 1n) / 4n, p)
+  if ((y * y) % p !== rhs) {
+    throw new Error(`compressed ${curve} point is not on the curve`)
   }
 
   // Pick the root whose parity matches the prefix (0x03 is
   // odd), flipping to p - y when it does not.
   const wantOdd = prefix === 0x03
-  if ((y & 1n) === 1n !== wantOdd) y = P - y
+  if ((y & 1n) === 1n !== wantOdd) y = p - y
 
-  const out = new Uint8Array(65)
+  const out = new Uint8Array(1 + 2 * size)
   out[0] = 0x04
-  out.set(bigIntToBytes(x, 32), 1)
-  out.set(bigIntToBytes(y, 32), 33)
+  out.set(bigIntToBytes(x, size), 1)
+  out.set(bigIntToBytes(y, size), 1 + size)
   return out
 }
 

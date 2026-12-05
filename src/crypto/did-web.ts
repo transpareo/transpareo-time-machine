@@ -8,8 +8,10 @@
  * and the ecdsa-sd-2023 verifier (P-256 Multikeys). The
  * curve-specific handling lives in each caller; the
  * fetch, the scheme-refusal safety check, the did:web
- * mapping, and the key selection are one implementation
- * here so they cannot drift apart.
+ * mapping, the key selection and the Multikey table (curve,
+ * hash and signature length by prefix, for Ed25519, P-256
+ * and P-384) are one implementation here so they cannot
+ * drift apart.
  */
 
 import { decodeMultibaseBase58 } from './multibase'
@@ -37,34 +39,59 @@ export interface ResolvedMultikey {
   readonly bytes: Uint8Array
 }
 
-// The two curves a proof here is signed on, told apart by
-// the Multikey's multicodec prefix: 0xed01 for Ed25519
-// (eddsa-jcs-2022), 0x8024 for a compressed P-256 point
-// (ecdsa-sd-2023).
-export type KeyCurve = 'Ed25519' | 'P-256'
+// The curves a key here is on, told apart by the Multikey's
+// multicodec prefix.
+export type KeyCurve = 'Ed25519' | 'P-256' | 'P-384'
 
-const MULTICODEC: Readonly<Record<KeyCurve, {
+// What a Multikey's prefix says about its key: the curve,
+// the Multikey's length with the prefix, the hash every
+// suite here takes with that key, and the length of a raw
+// signature under it.
+export interface MultikeyType {
+  readonly curve: KeyCurve
   readonly prefix: readonly [number, number]
   readonly length: number
-}>> = {
-  'Ed25519': { prefix: [0xed, 0x01], length: 34 },
-  'P-256': { prefix: [0x80, 0x24], length: 35 }
+  readonly hash: 'SHA-256' | 'SHA-384'
+  readonly signatureLength: number
+}
+
+// Ed25519 is 0xed01, P-256 (0x1200) and P-384 (0x1201) are
+// varints in front of a compressed point.
+export const MULTIKEY_TYPES: Readonly<Record<KeyCurve, MultikeyType>> = {
+  'Ed25519': {
+    curve: 'Ed25519', prefix: [0xed, 0x01], length: 34,
+    hash: 'SHA-256', signatureLength: 64
+  },
+  'P-256': {
+    curve: 'P-256', prefix: [0x80, 0x24], length: 35,
+    hash: 'SHA-256', signatureLength: 64
+  },
+  'P-384': {
+    curve: 'P-384', prefix: [0x81, 0x24], length: 51,
+    hash: 'SHA-384', signatureLength: 96
+  }
+}
+
+// The type whose prefix and length the bytes carry; none
+// for an unknown prefix or a length that does not fit it.
+export function multikeyType(bytes: Uint8Array): MultikeyType | undefined {
+  return Object.values(MULTIKEY_TYPES).find(({ prefix, length }) =>
+    bytes.length === length
+      && bytes[0] === prefix[0] && bytes[1] === prefix[1])
 }
 
 export function isCurveMultikey(bytes: Uint8Array, curve: KeyCurve): boolean {
-  const { prefix, length } = MULTICODEC[curve]
-  return bytes.length === length
-    && bytes[0] === prefix[0] && bytes[1] === prefix[1]
+  return multikeyType(bytes)?.curve === curve
 }
 
-// The pinned keys a proof on `curve` may verify under, in
-// the order the page lists them and without repeats. A pin
-// that does not decode, or names the other curve, is left
-// out: the page's pins are where both suites take their
-// keys first, and a document is read only when none of
-// them verifies.
+// The pinned keys a proof on one of `curves` may verify
+// under, in the order the page lists them and without
+// repeats. A pin that does not decode, or names another
+// curve, is left out: the page's pins are where every suite
+// takes its keys first, and a document is read only when
+// none of them verifies.
 export function pinnedMultikeys(
-  pins: ReadonlyArray<string>, curve: KeyCurve
+  pins: ReadonlyArray<string>, ...curves: KeyCurve[]
 ): ResolvedMultikey[] {
   const keys: ResolvedMultikey[] = []
   for (const multibase of new Set(pins)) {
@@ -74,7 +101,8 @@ export function pinnedMultikeys(
     } catch {
       continue
     }
-    if (isCurveMultikey(bytes, curve)) keys.push({ multibase, bytes })
+    const curve = multikeyType(bytes)?.curve
+    if (curve && curves.includes(curve)) keys.push({ multibase, bytes })
   }
   return keys
 }

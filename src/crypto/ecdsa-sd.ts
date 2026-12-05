@@ -35,7 +35,9 @@
 
 import { decodeMultibaseBase64url, encodeBase64url } from './base64url'
 import { decodeCbor, type CborValue } from './cbor'
-import { importP256PublicKey, verifyP256 } from './ecdsa'
+import {
+  importEcdsaPublicKey as importP256PublicKey, verifyEcdsa as verifyP256
+} from './ecdsa'
 import { canonicalize, hashNQuads } from './rdfc'
 import { DPP_CONTEXTS } from './dpp-contexts'
 import { describeError } from '@/errors'

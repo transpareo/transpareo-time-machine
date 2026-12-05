@@ -10,15 +10,18 @@
  * a failed proof re-resolves with, which has to reach the
  * origin past a CDN rather than only past the browser. And
  * pinnedMultikeys, which turns a page's pins into the keys
- * both suites try before any document is read.
+ * both suites try before any document is read, and the
+ * Multikey table that tells a key's curve from its prefix.
  */
 
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import {
   splitVerificationMethod, resolveMultikey, forgetKeyDocuments,
-  pinnedMultikeys, isKeyRefusedError,
+  pinnedMultikeys, isKeyRefusedError, isCurveMultikey, multikeyType,
 } from '../src/crypto/did-web';
-import { encodeMultibaseBase58 } from '../src/crypto/multibase';
+import {
+  encodeMultibaseBase58, decodeMultibaseBase58,
+} from '../src/crypto/multibase';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -28,6 +31,54 @@ afterEach(() => {
 // Any well-formed Ed25519 Multikey; these cases read the
 // fetch, not the key.
 const KEY = 'z6MkkXFYBvMjeXkh4xBubXGz3n8ByWLZmVu9me6zXqZJSZF4';
+
+// A P-384 Multikey: multicodec 0x1201 as the varint 0x81
+// 0x24, then a 49-byte compressed point.
+const P384 = encodeMultibaseBase58(
+  Uint8Array.from([0x81, 0x24, 0x03, ...new Array(48).fill(6)]),
+);
+
+// A Multikey-shaped byte string: the prefix, then `size`
+// filler bytes in place of the key.
+function bytes(prefix: number[], size: number): Uint8Array {
+  return Uint8Array.from([...prefix, ...new Array(size).fill(2)]);
+}
+
+describe('multikeyType', () => {
+  it.each([
+    ['Ed25519', [0xed, 0x01], 32, 'SHA-256', 64],
+    ['P-256', [0x80, 0x24], 33, 'SHA-256', 64],
+    ['P-384', [0x81, 0x24], 49, 'SHA-384', 96],
+  ])('reads %s from its prefix', (curve, prefix, size, hash, sigLength) => {
+    expect(multikeyType(bytes(prefix, size))).toEqual({
+      curve, prefix, length: prefix.length + size, hash,
+      signatureLength: sigLength,
+    });
+  });
+
+  it('writes a P-384 Multikey as z82L', () => {
+    expect(P384.startsWith('z82L')).toBe(true);
+    expect(multikeyType(decodeMultibaseBase58(P384))?.curve).toBe('P-384');
+  });
+
+  it('refuses an unknown prefix', () => {
+    // p521-pub (0x1202) and secp256k1-pub (0xe7): no suite
+    // here signs with either.
+    expect(multikeyType(bytes([0x82, 0x24], 67))).toBeUndefined();
+    expect(multikeyType(bytes([0xe7, 0x01], 33))).toBeUndefined();
+  });
+
+  it('refuses a known prefix at another length', () => {
+    expect(multikeyType(bytes([0x81, 0x24], 33))).toBeUndefined();
+    expect(multikeyType(bytes([0x80, 0x24], 49))).toBeUndefined();
+  });
+
+  it('backs isCurveMultikey, which tells P-384 from P-256', () => {
+    const p384 = decodeMultibaseBase58(P384);
+    expect(isCurveMultikey(p384, 'P-384')).toBe(true);
+    expect(isCurveMultikey(p384, 'P-256')).toBe(false);
+  });
+});
 
 describe('pinnedMultikeys', () => {
   const P256 = encodeMultibaseBase58(
@@ -39,6 +90,18 @@ describe('pinnedMultikeys', () => {
       .toEqual([KEY]);
     expect(pinnedMultikeys([KEY, P256], 'P-256').map((k) => k.multibase))
       .toEqual([P256]);
+  });
+
+  it('keeps the pins of every asked curve, in order', () => {
+    const pins = [P384, KEY, P256];
+    expect(pinnedMultikeys(pins, 'P-256', 'P-384').map((k) => k.multibase))
+      .toEqual([P384, P256]);
+    expect(pinnedMultikeys(pins, 'P-384').map((k) => k.multibase))
+      .toEqual([P384]);
+  });
+
+  it('keeps no pin when no curve is asked for', () => {
+    expect(pinnedMultikeys([P384, KEY, P256])).toEqual([]);
   });
 
   it('decodes each pin once, however often it is listed', () => {
@@ -269,6 +332,23 @@ describe('resolveMultikey: verification method status', () => {
 
     await expect(resolveMultikey(`${DID}#key-1`)).resolves.toBeDefined();
     await expect(resolveMultikey(`${DID}#key-2`)).resolves.toBeDefined();
+  });
+
+  it('reads a P-384 Multikey beside a revoked P-256 one', async () => {
+    const p256 = { type: 'Multikey', revoked: '2027-02-01T00:00:00Z' };
+    serve({
+      verificationMethod: [
+        method(2, p256),
+        { id: `${DID}#key-3`, type: 'Multikey', publicKeyMultibase: P384 },
+      ],
+      assertionMethod: [`${DID}#key-3`],
+    });
+
+    const key = await resolveMultikey(`${DID}#key-3`);
+    expect(key.multibase).toBe(P384);
+    expect(multikeyType(key.bytes)?.curve).toBe('P-384');
+    await expect(resolveMultikey(`${DID}#key-2`)).
+      rejects.toThrow(/is revoked/);
   });
 
   it('leaves a bare Multikey document as it was', async () => {
