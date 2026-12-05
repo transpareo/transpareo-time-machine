@@ -10,6 +10,27 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- The renderer and the `<dpp-verifier>` widget verify
+  passports signed on P-384 beside P-256: `ecdsa-sd-2023`
+  credentials on either curve, and whole-document proofs
+  (the manifest, the events document, the live data, a
+  snapshot proof set) in `ecdsa-jcs-2019` on either curve
+  beside `eddsa-jcs-2022` on Ed25519. Curve and hash come
+  from the key a proof is checked against. Each proof is
+  judged by its own suite: every proof in a suite the build
+  ships must verify, and a proof in any other suite is
+  listed as not checked and counts neither way, so a proof
+  added later in a new suite leaves the verdict as it was.
+  A whole-document `signature` may hold an array of proofs.
+  A passport on P-256 or Ed25519 shows the same green
+  result as one on P-384. The proof modal names the suite
+  and the curve of each proof's key, shows every proof of a
+  signature, and marks a proof in an unknown suite as not
+  checked. `npm run seed` also signs the Volturra passport
+  on P-384 (`SEED=volturra-pulse-2000-p384`).
+
 ### Changed
 
 - The renderer reads the events file in the shape the

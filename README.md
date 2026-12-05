@@ -95,8 +95,8 @@ instead:
 
 - Computes the verification verdict **client-side**,
   in the visitor's browser, from the signed snapshot's
-  embedded `eddsa-jcs-2022` proof set, never from a
-  server's "verified" flag. How much that verdict is
+  embedded proofs, never from a server's "verified"
+  flag. How much that verdict is
   worth depends on the surface it runs on. On a renderer
   the visitor trusts (e.g. the standalone verifier page)
   with a platform key pinned via `pinned-platform-key` /
@@ -431,12 +431,15 @@ Field notes:
   in the property list: its name opens a single address, or
   names several listed beside it. The terms are defined in
   `transpareo/v2`.
-- `signature` - a W3C Data Integrity proof
-  (`eddsa-jcs-2022`, platform key) over the manifest
-  body. The renderer verifies it and folds the
-  outcome into every version verdict, so a tampered
-  version list cannot present itself as verified. It
-  covers the withdrawal fields above like any other.
+- `signature` - a W3C Data Integrity proof over the
+  manifest body by the platform key: `ecdsa-jcs-2019` on
+  P-384 or P-256, or `eddsa-jcs-2022` on Ed25519 in
+  manifests signed before. One proof, or an array of
+  proofs each judged by its own suite. The renderer
+  verifies it and folds the outcome into every version
+  verdict, so a tampered version list cannot present
+  itself as verified. It covers the withdrawal fields
+  above like any other.
 
 ## Using it in a host page
 
@@ -1002,7 +1005,7 @@ it in production at
 | Attribute | Required | Effect |
 |-----------|----------|--------|
 | `src` | no | Manifest URL. Pre-fills the input and verifies on connect. |
-| `pinned-platform-key` | no | One or more multibase z-prefixed public keys, whitespace-separated (Ed25519 for `eddsa-jcs-2022` snapshots, P-256 for `ecdsa-sd-2023` ones; a publisher's history can span both, and rotation keeps retired-but-sound keys in the set). An additional security layer for the host's own platform: it never gates pass/fail (foreign DPPs still verify on their own terms), it elevates the identity tier to the strongest claim when the signatures match one of the pins. |
+| `pinned-platform-key` | no | One or more multibase z-prefixed public keys, whitespace-separated (Ed25519 for `eddsa-jcs-2022` proofs, P-256 or P-384 for `ecdsa-sd-2023` and `ecdsa-jcs-2019` ones; a publisher's history can span them, and rotation keeps retired-but-sound keys in the set). An additional security layer for the host's own platform: it never gates pass/fail (foreign DPPs still verify on their own terms), it elevates the identity tier to the strongest claim when the signatures match one of the pins. |
 | `locale` | no | Which language to render the widget in: a tag (`locale="de"`), `inherit` to follow the language surrounding the element, or `auto` (the default, and what an absent attribute means) to detect from the visitor's browser. Outranks `lang`. Only locales with a shipped label bundle apply. |
 | `lang` | no | Standard HTML locale for the widget UI (e.g. `lang="de"`, `lang="de-AT"`; the region is stripped). The verifier has no DPP `availableLocales` to detect from, so without this it stays English. Outranks the browser preference and any locale the visitor picked on another page; a pick they made on a page carrying this same `lang` still wins, so an in-page picker keeps its promise. Only locales with a shipped label bundle apply. |
 
@@ -1028,11 +1031,12 @@ what was proven, in three identity tiers:
 
 Signature failures, a broken chain, or an invalid
 manifest signature fail the verdict outright in every
-tier. Every proof the snapshot carries must verify, and
-an `eddsa-jcs-2022` proof set must also carry proofs
-under two distinct keys, as the chip requires; a set
-signed under one key reads "Signed by only one of the
-two parties".
+tier. Every proof the snapshot carries in a suite the
+widget checks must verify, and a JCS proof set must also
+carry proofs under two distinct keys, as the chip
+requires; a set signed under one key reads "Signed by
+only one of the two parties". A proof in a suite this
+build does not ship counts neither way.
 
 Same surface notes as `<transpareo-time-machine>` (open
 shadow root, CSS custom properties, no events). The widget
@@ -1042,19 +1046,37 @@ the element into.
 
 ## Proof cryptosuites
 
-A snapshot's embedded proof names its `cryptosuite`, and the
-verifier dispatches on it, so one build verifies either:
+Every proof names its `cryptosuite`, and the verifier judges
+each proof by its own, with the curve and hash taken from
+the key it is checked against:
 
-- **`eddsa-jcs-2022`** - a whole-document Ed25519 proof set
-  (issuer + platform, multi-authority). JCS-canonicalize the
-  snapshot without its proof, SHA-256, verify each entry.
-  The Nordic Wear demo uses this.
-- **`ecdsa-sd-2023`** - a W3C selective-disclosure proof
-  (P-256, RDF Dataset Canonicalization). Each snapshot is a
-  Verifiable Credential whose proof commits to each statement
-  independently, so a per-reader subset of fields can be
-  disclosed and still verify. The Volturra Pulse 2000 demo
-  uses this.
+- **`ecdsa-sd-2023`** - a W3C selective-disclosure proof on
+  P-256 or P-384 (RDF Dataset Canonicalization; SHA-256 or
+  SHA-384 by the issuer key's curve). Each snapshot is a
+  Verifiable Credential whose proof commits to each
+  statement independently, so a per-reader subset of fields
+  can be disclosed and still verify. The Volturra Pulse
+  2000 demo uses this.
+- **`ecdsa-jcs-2019`** - a whole-document proof on P-256 or
+  P-384: JCS-canonicalize the document without its proof
+  and hash it with the key's hash. The platform signs the
+  manifest, the events document and the live data this way
+  on P-384, and a snapshot proof set in this suite verifies
+  as well.
+- **`eddsa-jcs-2022`** - the same construction on Ed25519
+  with SHA-256: the multi-authority proof set (issuer +
+  platform) older snapshots carry, and the whole-document
+  proofs signed before P-384. The Nordic Wear demo uses
+  this.
+
+A passport signed on P-256 or Ed25519 earns the same
+verdict and the same chip as one signed on P-384; the proof
+modal names the suite and the curve of each proof's key. A
+proof in a suite this build does not ship is listed there as
+not checked and counts neither for nor against the
+document, so a proof added beside ours in a later suite
+leaves a deployed verifier's verdict as it was. A
+whole-document `signature` may hold one proof or an array.
 
 Both verifiers are hand-written and vendored under
 `src/crypto/`, with no runtime dependencies. The cached
@@ -1068,22 +1090,26 @@ verifying.
 
 **Verify it yourself.** The proof modal (opened from the
 verification chip) prints, for the active version, the
-snapshot's cryptosuite and the verificationMethod URL of every
-key that signed it, and each version row has a download button
-for the raw signed snapshot. To reproduce a check without this
-code:
+suite and key curve of every proof and the verificationMethod
+URL of every key that signed it, and each version row has a
+download button for the raw signed snapshot. To reproduce a
+check without this code:
 
-- **`eddsa-jcs-2022`** - strip the `proof` array,
-  JCS-canonicalize (RFC 8785) the remaining document and
-  SHA-256 it; then for each proof entry SHA-256 its proof
-  options, concatenate the two hashes, and Ed25519-verify
-  against the key its verificationMethod resolves to.
-  `src/crypto/verify.ts` is the reference.
+- **`eddsa-jcs-2022`, `ecdsa-jcs-2019`** - strip the `proof`
+  array (or the `signature`), JCS-canonicalize (RFC 8785) the
+  remaining document and hash it; then for each proof hash
+  its proof options, concatenate the two hashes, and verify
+  against the key its verificationMethod resolves to. The
+  hash is SHA-256 on Ed25519 and P-256, SHA-384 on P-384;
+  the signature is Ed25519, or ECDSA as raw r and s (64 or
+  96 bytes). `src/crypto/verify.ts` is the reference.
 - **`ecdsa-sd-2023`** - follow the W3C ecdsa-sd-2023 verify
   algorithm: parse the CBOR `proofValue`, RDFC-canonicalize the
-  document against the cached contexts, and P-256-verify the
-  base signature over `proofHash || publicKey || mandatoryHash`
-  plus each disclosed statement. `src/crypto/ecdsa-sd.ts` is the
+  document against the cached contexts, and verify the base
+  signature over `proofHash || publicKey || mandatoryHash`
+  under the issuer key (P-256 with SHA-256, or P-384 with
+  SHA-384), plus each disclosed statement under the
+  proof-scoped key. `src/crypto/ecdsa-sd.ts` is the
   reference.
 
 ## Browser support
@@ -1094,9 +1120,9 @@ WebCrypto where the engine supports it, and a bundled pure-JS
 fallback (`noble-ed25519`, lazily imported) everywhere else,
 so the verification chip resolves to a real verdict even on
 engines without native Ed25519. Keys import as `spki`, the
-only format Firefox accepts for Ed25519. `ecdsa-sd-2023` uses
-**P-256**, which every WebCrypto engine supports natively, so
-it needs no fallback.
+only format Firefox accepts for Ed25519. The ECDSA suites use
+**P-256** and **P-384**, which every WebCrypto engine
+supports natively, so they need no fallback.
 
 Native WebCrypto Ed25519 ships enabled by default in:
 
@@ -1142,14 +1168,14 @@ hot-reloads on save.
 | Command | What it does |
 |---|---|
 | `npm run dev` | Vite dev server with HMR; serves the nordic-wear demo. |
-| `npm run dev:nordic` / `npm run dev:volturra` | Same dev server pointed at a specific seeded fixture. Set `SEED=<fixture-id>` to use any other `fixtures/*.yml`. |
+| `npm run dev:nordic` / `npm run dev:volturra` | Same dev server pointed at a specific seeded fixture. Set `SEED=<fixture-id>` to use any other `fixtures/*.yml`, such as `SEED=volturra-pulse-2000-p384`, the Volturra passport signed on P-384. |
 | `npm run build` | Type-check + bundle into `dist/`. |
 | `npm run preview` | Serve the built `dist/` locally. |
 | `npm run check` | `tsc` over the SPA + the seed scripts + tests. |
-| `npm test` | Vitest. Covers crypto (JCS, multibase, eddsa-jcs-2022 aggregate verifier) and the reactive runtime. |
+| `npm test` | Vitest. Covers crypto (JCS, RDFC, multibase, the `ecdsa-sd-2023`, `ecdsa-jcs-2019` and `eddsa-jcs-2022` verifiers on every curve they take) and the reactive runtime. |
 | `npm run browser` / `npm run browser:firefox` / `npm run browser:webkit` | The Playwright browser suite (the WCAG gate among it) in Chromium, Firefox or WebKit. Needs a seeded `/public/`; reuses a dev server already on :5173 and otherwise starts its own. Restart a running dev server after `npm run seed`, since it keeps serving the file list it started with. |
 | `npm run browser:webkit:docker` / `npm run browser:firefox:docker` | The same suite inside the Playwright container image, for a host without WebKit's system libraries. Run it without `sudo`: `scripts/browser-docker.sh` calls `sudo docker` itself when your user may not reach the Docker socket, and runs the container as you so the results stay yours. `DOCKER=podman` swaps the client. |
-| `npm run seed` | Walk every `fixtures/*.yml`, validate against the zod schema, download remote images, write `branding.css` under `/public/<id>/`, and write the published JSON artefacts (manifest, per-version snapshots, EPCIS document, key resolution docs) under `/public/<id>/dpp/<code>/`. Generates a fresh Ed25519 keypair per fixture on each run; the produced snapshots are signed with these keys. A `publication: single-snapshot` fixture with `proof_suite: none` emits just one unsigned `snapshot.json` instead (no manifest, no keys). Idempotent on image cache; output JSON overwrites. Re-run after pulling a fixture change. |
+| `npm run seed` | Walk every `fixtures/*.yml`, validate against the zod schema, download remote images, write `branding.css` under `/public/<id>/`, and write the published JSON artefacts (manifest, per-version snapshots, EPCIS document, key resolution docs) under `/public/<id>/dpp/<code>/`. Signs with demo keys that are the same on every run (see "Seeding"). A `publication: single-snapshot` fixture with `proof_suite: none` emits just one unsigned `snapshot.json` instead (no manifest, no keys). Idempotent on image cache; output JSON overwrites. Re-run after pulling a fixture change. |
 | `npm run demo` | Re-record the animated loop at the top of this README. Drives the dev page through the nordic-wear passport's history with a Chromium screencast running, then encodes the frames to `docs/demo.webp`. Needs `ffmpeg` on PATH and a seeded `/public/`; reuses a dev server already on :5173 and otherwise starts its own. Pass `--keep-frames` to retune the encode without re-recording. |
 | `npm run check:fixtures` | Network-free Zod parse of every `fixtures/*.yml`. CI runs this on every push and PR to catch schema regressions without depending on third-party image hosts. |
 | `npm run check:prefixes` | Reads the built `dist/` and `dist-embed/` and fails when a rule ships a vendor-prefixed declaration without its standard form. The minifier keeps only the last of such a pair, so a stylesheet must write the prefixed form first. Run after `npm run build:all`; CI and the release workflow run it after the size gate. |
@@ -1167,8 +1193,15 @@ with renderer-specific fields carried as
 `transpareo:*` extensions), and a Multikey resolution
 doc per signing authority.
 
-The third fixture deviates on purpose:
-`atelier-barro-vase` declares
+Two fixtures differ on purpose. `volturra-pulse-2000-p384`
+names `extends: volturra-pulse-2000` and takes every field
+of that fixture except its own `id`, `code` and
+`curve: P-384`: the same passport with both credential
+proofs on P-384 keys and its manifest, events and live data
+signed under `ecdsa-jcs-2019`, beside the original on P-256
+with Ed25519 whole-document signatures. `curve` applies to
+`proof_suite: ecdsa-sd-2023` fixtures and defaults to
+P-256. `atelier-barro-vase` declares
 `publication: single-snapshot` and `proof_suite: none`,
 so it emits one frozen, unsigned `snapshot.json` and
 nothing else - no manifest, no EPCIS, no keys, and no
@@ -1193,6 +1226,7 @@ fixtures/
       branding.css
       logo.svg
       favicon.ico
+  volturra-pulse-2000-p384.yml  # the same passport on P-384
 ```
 
 The seed run produces, per manifest fixture:
@@ -1216,7 +1250,12 @@ public/<id>/                              # gitignored
                                                 (with transpareo:* extensions)
     dynamic-data.json                         # live values, when the
                                                 fixture declares any
-    keys/{issuer,platform}.json               # Ed25519 Multikey docs
+    keys/{issuer,platform}.json               # Multikey docs of the
+                                                whole-document keys,
+                                                Ed25519 or P-384
+    keys/{issuer,platform}-p256.json          # an ecdsa-sd fixture's
+                                                credential keys
+                                                (-p384 on P-384)
 ```
 
 A `publication: single-snapshot` fixture reduces to:
@@ -1273,8 +1312,10 @@ fixture it:
 
 1. Validates the YAML against the Zod schema
    (`scripts/seed/schema.ts`).
-2. Generates a fresh Ed25519 keypair per signing
-   authority (issuer + platform) for that run.
+2. Derives a keypair per signing authority (issuer +
+   platform) from a fixed seed: Ed25519, or P-384 for a
+   `curve: P-384` fixture. A P-256 fixture's credentials
+   sign under two fixed demo keys.
 3. Builds each version's snapshot, computes the
    `priorVersionHash` chain, signs the multi-entry proof
    set, and signs the manifest's version list, each event
@@ -1291,12 +1332,14 @@ manifest and EPCIS artefacts; with `proof_suite: none`
 it also skips steps 2 and 3 entirely - no keypair, no
 signatures, one bare `snapshot.json`.
 
-Because the keypairs are fresh on every run, the
-signatures (and therefore the verification chip) are only
-valid against the artefacts from the same seed run. The
-output tree is gitignored, so re-run `npm run seed` after
-pulling a fixture change. `npm run check:fixtures` runs
-only step 1 (no network) and gates every push.
+Because the keys are the same on every run, an artefact a
+browser cached from an earlier run still verifies.
+Ed25519 output is byte-identical across runs; an ECDSA
+signature draws a random nonce and differs per run under
+the same key. The output tree is gitignored, so re-run
+`npm run seed` after pulling a fixture change.
+`npm run check:fixtures` runs only step 1 (no network)
+and gates every push.
 
 ## Switching fixtures
 
@@ -1308,6 +1351,9 @@ named scripts switch the whole page in one shot:
 npm run dev:nordic     # SEED=nordic-wear-tshirt
 npm run dev:volturra   # SEED=volturra-pulse-2000
 ```
+
+`SEED=volturra-pulse-2000-p384 npm run dev` opens the same
+passport signed on P-384.
 
 `SEED=<fixture-id> vite` works for any manifest-publishing
 `fixtures/*.yml`. The id and code are read from that YAML
@@ -1327,6 +1373,7 @@ URL:
 ```
 /nordic-wear-tshirt/dpp/demo-2026-t001/manifest.json
 /volturra-pulse-2000/dpp/demo-2026-b001/manifest.json
+/volturra-pulse-2000-p384/dpp/demo-2026-b384/manifest.json
 /atelier-barro-vase/dpp/demo-2026-c001/snapshot.json
 ```
 
@@ -1404,25 +1451,27 @@ calls `sudo docker` itself and asks for the password there.
    opening in English and swapping.
 4. `src/actions.ensureVersionLoaded` runs
    `verifySnapshotAnySuite` from `src/crypto/dispatch.ts`
-   against the current snapshot, under the cryptosuite
-   its proof names. For `ecdsa-sd-2023`, which the
-   platform issues (`src/crypto/ecdsa-sd.ts`), each
-   derived proof, the issuer's and the platform's, is
-   tried under the P-256 keys the page pins first, else
-   under the key its verificationMethod resolves to; the
-   snapshot is authentic when every proof verifies. For
-   `eddsa-jcs-2022`, which older snapshots carry
-   (`src/crypto/verify.ts`):
-   - JCS-canonicalize the snapshot (without `proof`),
-     SHA-256 the bytes.
+   against the current snapshot, each proof under the
+   cryptosuite it names; a proof in a suite this build
+   does not ship is listed as not checked. For
+   `ecdsa-sd-2023`, which the platform issues
+   (`src/crypto/ecdsa-sd.ts`), each derived proof, the
+   issuer's and the platform's, is tried under the P-256
+   and P-384 keys the page pins first, else under the key
+   its verificationMethod resolves to; the snapshot is
+   authentic when every proof verifies. For a JCS proof
+   set, `eddsa-jcs-2022` as older snapshots carry it or
+   `ecdsa-jcs-2019` (`src/crypto/verify.ts`):
+   - JCS-canonicalize the snapshot (without `proof`) and
+     hash the bytes with the hash of the key tried.
    - For each proof entry: try the keys the
      page pins (`pinned-platform-key`,
-     `pinned-issuer-key`) first; only when none of them
-     verifies, fetch the verificationMethod's Multikey
-     doc, import the Ed25519 public key and
-     `crypto.subtle.verify` the signature against the
-     document hash. Entries that name the same document
-     under different fragments share one read.
+     `pinned-issuer-key`) on the suite's curves first;
+     only when none of them verifies, fetch the
+     verificationMethod's Multikey doc, import the key on
+     its curve and `crypto.subtle.verify` the signature
+     against the hashes. Entries that name the same
+     document under different fragments share one read.
    - Apply the any-issuer-and-any-platform rule
      (verified entries under two distinct keys) to
      produce the aggregate verdict; `{ mode: 'strict' }`
@@ -1471,12 +1520,14 @@ src/
   crypto/
     jcs.ts                    RFC 8785 canonicalizer
     multibase.ts              z-base-58 encode/decode
-    verify.ts                 eddsa-jcs-2022 verifier + aggregate verdict
-    dispatch.ts               routes a proof to its cryptosuite verifier
+    verify.ts                 JCS proof verifier + aggregate verdict
+    eddsa-jcs.ts              eddsa-jcs-2022 / ecdsa-jcs-2019 hashing
+    dispatch.ts               routes each proof to its cryptosuite verifier
     ecdsa-sd.ts               ecdsa-sd-2023 derived-proof verifier
     rdfc.ts                   JSON-LD to N-Quads (RDFC-1.0) for ecdsa-sd
-    base64url.ts, cbor.ts, p256.ts   ecdsa-sd proof-value primitives
-    did-web.ts, buffer.ts     shared verificationMethod + buffer helpers
+    ecdsa.ts                  P-256 / P-384 keys and signatures
+    base64url.ts, cbor.ts     ecdsa-sd proof-value primitives
+    did-web.ts, buffer.ts     verificationMethod, Multikey table, buffers
   contexts/                   cached JSON-LD contexts (offline ecdsa-sd)
   i18n/                       label loaders + native locale names
   reactive/                   tiny signals + html`` template runtime
