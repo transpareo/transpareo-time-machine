@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * P-256 verify + point-decompression coverage for
- * src/crypto/p256.ts. The signer here is WebCrypto
+ * src/crypto/ecdsa.ts. The signer here is WebCrypto
  * itself: generate a key, sign, then verify through the
  * compressed and Multikey import paths. A decompression
  * bug (wrong square root or wrong parity) recovers a
@@ -14,7 +14,7 @@
  */
 
 import { describe, expect, it, beforeAll } from 'vitest';
-import { importP256PublicKey, verifyP256 } from '../src/crypto/p256';
+import { importP256PublicKey, verifyP256 } from '../src/crypto/ecdsa';
 
 const MESSAGE = new TextEncoder().encode('ecdsa-sd statement');
 
