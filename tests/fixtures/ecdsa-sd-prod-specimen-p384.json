@@ -1,0 +1,1349 @@
+{
+  "view": {
+    "@id": "https://dpp.acme-corp.com/dpp/abc12345#credential",
+    "type": [
+      "VerifiableCredential",
+      "dpp:DigitalProductPassport"
+    ],
+    "@context": [
+      "https://www.w3.org/ns/credentials/v2",
+      "https://transpareo.com/vocab/vc/v2",
+      "https://transpareo.com/vocab/transpareo/v2"
+    ],
+    "issuer": "did:web:dpp.acme-corp.com",
+    "credentialSubject": {
+      "@id": "https://dpp.acme-corp.com/dpp/abc12345",
+      "@type": "dpp:DigitalProductPassport",
+      "version": 3,
+      "dppSchemaVersion": "EN 18223:2026",
+      "publishedAt": "2026-12-05T21:18:50Z",
+      "lastUpdated": "2026-12-05T21:18:50Z",
+      "identifiers": {
+        "@id": "https://dpp.acme-corp.com/dpp/abc12345#identifiers",
+        "code": "abc12345"
+      },
+      "uniqueProductIdentifier": "https://dpp.acme-corp.com/dpp/abc12345",
+      "passportAlias": "abc12345",
+      "priorVersion": 2,
+      "issuer": {
+        "@id": "https://dpp.acme-corp.com/dpp/abc12345#issuer",
+        "@type": "Organization",
+        "name": "Acme Cosmetics GmbH",
+        "did": "did:web:dpp.acme-corp.com"
+      },
+      "platform": {
+        "@id": "https://dpp.acme-corp.com/dpp/abc12345#platform",
+        "@type": "Organization",
+        "name": "Transpareo",
+        "did": "did:web:transpareo.com"
+      },
+      "facilityID": "7612345000039",
+      "accessRights": {
+        "@id": "https://dpp.acme-corp.com/dpp/abc12345#accessRights",
+        "@type": "dpp:AccessRights",
+        "publicLicense": "https://creativecommons.org/licenses/by/4.0/",
+        "authorisedNote": ""
+      },
+      "dppStatus": "in_use",
+      "passportStatus": "Active",
+      "lifecycle": {
+        "@id": "https://dpp.acme-corp.com/dpp/abc12345#lifecycle",
+        "stage": "in_use",
+        "stageAt": "2026-05-01T10:00:00Z",
+        "priorStage": "placed_on_market"
+      },
+      "granularity": "item",
+      "passportLevel": "item",
+      "contentSpecificationIds": [
+        "https://transpareo.com/spec/dpp/v1.0"
+      ],
+      "product": {
+        "@id": "https://dpp.acme-corp.com/dpp/abc12345#product",
+        "@type": "Product",
+        "name": [
+          {
+            "@value": "Wundercreme",
+            "@language": "de"
+          },
+          {
+            "@value": "Wonder Cream",
+            "@language": "en"
+          }
+        ],
+        "brand": "Acme Cosmetics",
+        "category": "Cosmetics",
+        "images": [
+          {
+            "@id": "https://dpp.acme-corp.com/dpp/abc12345#product/images/0",
+            "thumbnail": "/media/abc.jpg",
+            "large": "/media/abc.jpg"
+          }
+        ],
+        "weight": {
+          "@id": "https://dpp.acme-corp.com/dpp/abc12345#product/weight",
+          "@type": "QuantitativeValue",
+          "value": {
+            "@type": "xsd:decimal",
+            "@value": "250.0"
+          },
+          "unitCode": "KGM",
+          "valueDataType": "xsd:decimal"
+        },
+        "properties": [
+          {
+            "@id": "https://dpp.acme-corp.com/dpp/abc12345#property/1",
+            "@type": "PropertyValue",
+            "propertyID": "1",
+            "name": [
+              {
+                "@value": "Origin",
+                "@language": "en"
+              }
+            ],
+            "valueDataType": "xsd:string",
+            "value": "Germany"
+          },
+          {
+            "@id": "https://dpp.acme-corp.com/dpp/abc12345#property/5",
+            "@type": "PropertyValue",
+            "propertyID": "5",
+            "name": [
+              {
+                "@value": "Country of origin",
+                "@language": "en"
+              }
+            ],
+            "valueDataType": "xsd:string",
+            "value": {
+              "@value": "PT",
+              "@type": "https://transpareo.com/vocab/transpareo/v1#iso3166-1-alpha2"
+            }
+          },
+          {
+            "@id": "https://dpp.acme-corp.com/dpp/abc12345#property/transpareo-capacity",
+            "@type": "PropertyValue",
+            "propertyID": "transpareo:capacity",
+            "name": [
+              {
+                "@value": "Capacity",
+                "@language": "en"
+              }
+            ],
+            "dictionaryReference": "https://transpareo.com/vocab/transpareo/v1#capacity",
+            "valueDataType": "xsd:decimal",
+            "value": {
+              "@value": "12.5",
+              "@type": "xsd:decimal"
+            }
+          },
+          {
+            "@id": "https://dpp.acme-corp.com/dpp/abc12345#property/4",
+            "@type": "PropertyValue",
+            "propertyID": "4",
+            "name": [
+              {
+                "@value": "Hazardous Substances",
+                "@language": "en"
+              }
+            ],
+            "value": [
+              {
+                "name": "LiPF6",
+                "weight_percent": {
+                  "@value": "3.5",
+                  "@type": "xsd:decimal"
+                },
+                "elementId": "4/1",
+                "@id": "https://dpp.acme-corp.com/dpp/abc12345#4/1"
+              },
+              {
+                "name": "Graphite",
+                "weight_percent": {
+                  "@value": "12.0",
+                  "@type": "xsd:decimal"
+                },
+                "elementId": "4/2",
+                "@id": "https://dpp.acme-corp.com/dpp/abc12345#4/2"
+              }
+            ]
+          },
+          {
+            "@id": "https://dpp.acme-corp.com/dpp/abc12345#property/2",
+            "@type": "PropertyValue",
+            "propertyID": "2",
+            "name": [
+              {
+                "@value": "Supplier",
+                "@language": "en"
+              }
+            ],
+            "valueDataType": "xsd:string",
+            "value": "Acme Chemicals GmbH",
+            "access": "legitimateInterest"
+          }
+        ],
+        "description": [
+          {
+            "@value": "A cream for every day",
+            "@language": "en"
+          }
+        ],
+        "manufacturer": {
+          "@id": "https://dpp.acme-corp.com/dpp/abc12345#product/manufacturer",
+          "@type": "Organization",
+          "name": "Hans Tester GmbH",
+          "city": "Bern",
+          "countryCode": "CH",
+          "operatorId": "7612345000039"
+        }
+      },
+      "passportVersion": 3,
+      "did": "did:web:dpp.acme-corp.com",
+      "identityCredentialUrl": "https://dpp.acme-corp.com/.well-known/did.json"
+    },
+    "proof": [
+      {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "ecdsa-sd-2023",
+        "created": "2026-05-01T12:00:00Z",
+        "verificationMethod": "did:web:dpp.acme-corp.com#key-3",
+        "proofPurpose": "assertionMethod",
+        "proofValue": "u2V0BhVhgHsko2y3s-RfufuZLdvj_ciWQKsP2qF6S5TE4glfK6zsSLv9Z96rdayzec9oW2dMY6ZW2dy0vfx9WhgCdRfoRdFxpFMK6Ix68DvNN1EEYyeY-51TNPOjknJfC60ZndkNgWDOBJAIABuRgUguRsJEZjFIW_8SmDr0Gn1Ktx15Kqx6er9GmXiezHKv17v01iIvoi2UxfjuHWGD4bpJItQv2PBM6_LER1B40My0i5OA2oPPnFP-uOyWTnTi06eU4Nnhro07pv5QOcZ8vvQqQhTQ02NMhlVqbG0q68HxZhBu2wKT7iqTAs5R90iaC1JkbcfiLcb9uf6ax0M5YYAs8GLxRjn9MXgjGGvDRqIkjLFBF-4h0j8UcXo9EGBMBB2KhCAjKxAtoG3KJdbslBI76OQjAHf7_9igYgBeFHefYyxWjluGM6cyu_a8pPoz3lk05w1HrRajP5Q8m5H_lHVhgDqM7jZhnOWnqTDku1uir8lOKSNH5X-_LaBtU_n3uBwj8__QSDG3sxIS3B3XAYHE3JF2_t12IwURpzYgAVxOO7qcS5QgxwLX28NyZpjTIB5mVANL-8OSw6wCfoc6mbfOhWGCHuo3V4sMzhZrFnp50igkOkmvTLUnZQDCKXfUua-8OMZY8gmQ4bUeVhil2JwkXkL9dXPbPxK5EUf-VR7wn7MR5a5gx7wD0o_afrw9yNOOmL7n5zbBOxTE87NGtbIpUPCRYYBzW8_ZxETdWK7ju-rN4_EDzxN_ftsEBC_OrmCz6uzXElmhKilOXXaYLQTYMQ0IcrKkp-XTWMRSt3revYY72H5aRU1eAQam_h4YKf27zwLrlvFTQD5M3d8mmQ38EUqsAtFhgcMyP1ffxUEvFjJcZgYDlL0okwARz78DVKh58cIeHQLHVQE_pC7xP_T9CE3nqAQqkxlhCommrGUK0wYRcwkrGOqARlsTD_mziPih3JiaLZMAq7Jyt1zENNk-8MNWHVb8sWGAVwL8Vx67mFDi2NRAtQix8cgnumWy7Fpew38mWVW08cDEBOahdbHWLnomxaRwNXMphIdjA6RDppWlj87-QsWtjPFecIKCiAyHfu2AI2xtc1QUYdDE5Ng5syTXzG_7KL8agmFsAAQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGBgZGBoYGxgcGB0YHhgfGCAYIRgiGCMYJBglGCYYJxgoGCkYKhgsGC0YLhgvGDAYMRgyGDMYNBg7GDwYPRg-GD8YQBhBGEIYQxhEGEUYRhhHGEgYSRhKGEsYTBhNGE4YTxhQGFEYUhhTGFQYVRhWGFcYWBhZGFoYWxhcGF0YXhhfGGAYYQ"
+      },
+      {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "ecdsa-sd-2023",
+        "created": "2026-05-01T12:00:00Z",
+        "verificationMethod": "did:web:transpareo.com#key-5",
+        "proofPurpose": "assertionMethod",
+        "proofValue": "u2V0BhVhgcSDuEUHj7YEE4p43fkOL3nhxRljjeUV4K0xkzHdn33dJFeITcFjVe1kQ2Cr_fGQFyvd1vpWuzYKBglP_n2NJektI7kDO8cVAGo84xwwd1GDa8NYo7r5jWPvEF5U5Zg70WDOBJAMd6A-jDmEu5tm7vTcEJPm5A4sfp4ncZngMNGycDwC6WM4j-LZgZZtm9PA1qxqUqu-HWGDR4bCLE7yaCG6__FBn97yXMjf6B8Af4J1wXdhChWzk8hUgX7h_7bQpwggBGz1ESFfOyCdNGMtHrNP3tEdNaubaG_eeD_5ca-5cH_8LRumlQvkxdN-t81dM7_ViEycCLSVYYPmDl9qyOkG77P8XsIgPRhN9waZYm5fcmwYMLQwiFq-ikPg_KhXl7f_I_MBXKVcwJCCq3lzvkDlRIsjYR3HD6DtCZuU9xVeZ3ZGleWaIqzq-e5MDY5pA9ol2JILhtYdJKlhg5cniLIF93c1s0ctt5Y2gXjId4_XdSKDA-ngzXb33SfAkdtGwhjCghSUqTGHX1ma2ppS2B9Rcl_7OLKz3YnMH0JnGdxBNJDFgg5XGvAiG_BhTcyyEdCm3aUAaG2ixT-LiWGCqSlNgNFCTUU2OaSHPRj7UPpa3Pi2yaZvVCHq3DKSpntOD6PspRdytlTP1o0TCkHNW23gNXtH3UtH-KtxanjC9Ucsr9-4RjmGBgzTPFZvErqPoILzIJeyO1rsOuttYmCVYYLjzbF6so3HpA3aAZtSq4bap64I0V6cx9N3DxzTqDNahjgk6lIrC0vikAMSvHZjzllOdObhoA54OY_9WQgZudc3vBGWADkMt9t45erilslCQH8KGJTVE_0yX11Kr0HGt1lhgZlewNXZoIEBh7hUpLjdWsq9tnEKHyhi8pWp1gNpDFAIbe90ITTBur2iIoXs4CITdShd-TRZG0ncxbGyXOvpHaDXxwDG49uvHHJQuWX__u5nJDkG4F7QrnZ8y8B4InyL-WGA2OPr5k6ZrCbvR0SCG8I1ZzLeMSCta4FcKiE6ueX7Rmm2L8Fu16_Q_bHQPogXwyY6hxihvV_bS3xO1B25ZSp10TzDtT8saFspRsiGC7G_YyuCgXmOX87j72ESSfD7TUTOgmFsAAQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGBgZGBoYGxgcGB0YHhgfGCAYIRgiGCMYJBglGCYYJxgoGCkYKhgsGC0YLhgvGDAYMRgyGDMYNBg7GDwYPRg-GD8YQBhBGEIYQxhEGEUYRhhHGEgYSRhKGEsYTBhNGE4YTxhQGFEYUhhTGFQYVRhWGFcYWBhZGFoYWxhcGF0YXhhfGGAYYQ"
+      }
+    ]
+  },
+  "issuer_multikeys_b64": [
+    "gSQDmsgYIeMWZD9gC9+aIY/SEsxJrD2Exl+SYbiTgbp9u4RpHeDyDpzwqhMdNmCk/7dN",
+    "gSQDeKD7heJ2UIQB5ngoKvTUCZ4qLctuj2iGozVlS6s+EKBIzO88m8GmwwIxbq15YDHy"
+  ],
+  "issuer_ok": true,
+  "issuer_nquads": [
+    "<https://dpp.acme-corp.com/dpp/abc12345#4/1> <https://schema.org/name> \"LiPF6\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#4/1> <https://transpareo.com/vocab/vc/v1#elementId> \"4/1\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#4/1> <https://transpareo.com/vocab/vc/v1#weight_percent> \"3.5\"^^<http://www.w3.org/2001/XMLSchema#decimal> .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#4/2> <https://schema.org/name> \"Graphite\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#4/2> <https://transpareo.com/vocab/vc/v1#elementId> \"4/2\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#4/2> <https://transpareo.com/vocab/vc/v1#weight_percent> \"12.0\"^^<http://www.w3.org/2001/XMLSchema#decimal> .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#accessRights> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <dpp:AccessRights> .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#accessRights> <https://transpareo.com/vocab/vc/v1#authorisedNote> \"\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#accessRights> <https://transpareo.com/vocab/vc/v1#publicLicense> \"https://creativecommons.org/licenses/by/4.0/\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#credential> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <dpp:DigitalProductPassport> .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#credential> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://www.w3.org/2018/credentials#VerifiableCredential> .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#credential> <https://www.w3.org/2018/credentials#credentialSubject> <https://dpp.acme-corp.com/dpp/abc12345> .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#credential> <https://www.w3.org/2018/credentials#issuer> <did:web:dpp.acme-corp.com> .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#identifiers> <https://transpareo.com/vocab/transpareo/v1#code> \"abc12345\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#issuer> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://transpareo.com/vocab/vc/v1#Organization> .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#issuer> <https://schema.org/name> \"Acme Cosmetics GmbH\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#issuer> <https://transpareo.com/vocab/vc/v1#did> \"did:web:dpp.acme-corp.com\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#lifecycle> <https://transpareo.com/vocab/vc/v1#priorStage> \"placed_on_market\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#lifecycle> <https://transpareo.com/vocab/vc/v1#stage> \"in_use\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#lifecycle> <https://transpareo.com/vocab/vc/v1#stageAt> \"2026-05-01T10:00:00Z\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#platform> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://transpareo.com/vocab/vc/v1#Organization> .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#platform> <https://schema.org/name> \"Transpareo\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#platform> <https://transpareo.com/vocab/vc/v1#did> \"did:web:transpareo.com\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#product/images/0> <https://transpareo.com/vocab/vc/v1#large> \"/media/abc.jpg\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#product/images/0> <https://transpareo.com/vocab/vc/v1#thumbnail> \"/media/abc.jpg\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#product/manufacturer> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://transpareo.com/vocab/vc/v1#Organization> .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#product/manufacturer> <https://schema.org/name> \"Hans Tester GmbH\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#product/manufacturer> <https://transpareo.com/vocab/transpareo/v2#operatorId> \"7612345000039\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#product/manufacturer> <https://transpareo.com/vocab/vc/v1#city> \"Bern\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#product/manufacturer> <https://transpareo.com/vocab/vc/v1#countryCode> \"CH\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#product/weight> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://transpareo.com/vocab/vc/v1#QuantitativeValue> .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#product/weight> <https://transpareo.com/vocab/vc/v1#unitCode> \"KGM\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#product/weight> <https://transpareo.com/vocab/vc/v1#value> \"250.0\"^^<http://www.w3.org/2001/XMLSchema#decimal> .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#product/weight> <https://transpareo.com/vocab/vc/v1#valueDataType> \"xsd:decimal\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#product> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://transpareo.com/vocab/vc/v1#Product> .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#product> <https://schema.org/description> \"A cream for every day\"@en .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#product> <https://schema.org/name> \"Wonder Cream\"@en .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#product> <https://schema.org/name> \"Wundercreme\"@de .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#product> <https://transpareo.com/vocab/vc/v1#brand> \"Acme Cosmetics\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#product> <https://transpareo.com/vocab/vc/v1#category> \"Cosmetics\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#product> <https://transpareo.com/vocab/vc/v1#images> <https://dpp.acme-corp.com/dpp/abc12345#product/images/0> .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#product> <https://transpareo.com/vocab/vc/v1#manufacturer> <https://dpp.acme-corp.com/dpp/abc12345#product/manufacturer> .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#product> <https://transpareo.com/vocab/vc/v1#properties> <https://dpp.acme-corp.com/dpp/abc12345#property/1> .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#product> <https://transpareo.com/vocab/vc/v1#properties> <https://dpp.acme-corp.com/dpp/abc12345#property/2> .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#product> <https://transpareo.com/vocab/vc/v1#properties> <https://dpp.acme-corp.com/dpp/abc12345#property/4> .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#product> <https://transpareo.com/vocab/vc/v1#properties> <https://dpp.acme-corp.com/dpp/abc12345#property/5> .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#product> <https://transpareo.com/vocab/vc/v1#properties> <https://dpp.acme-corp.com/dpp/abc12345#property/transpareo-capacity> .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#product> <https://transpareo.com/vocab/vc/v1#weight> <https://dpp.acme-corp.com/dpp/abc12345#product/weight> .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#property/1> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://transpareo.com/vocab/vc/v1#PropertyValue> .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#property/1> <https://schema.org/name> \"Origin\"@en .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#property/1> <https://transpareo.com/vocab/vc/v1#propertyID> \"1\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#property/1> <https://transpareo.com/vocab/vc/v1#value> \"Germany\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#property/1> <https://transpareo.com/vocab/vc/v1#valueDataType> \"xsd:string\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#property/2> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://transpareo.com/vocab/vc/v1#PropertyValue> .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#property/2> <https://schema.org/name> \"Supplier\"@en .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#property/2> <https://transpareo.com/vocab/vc/v1#access> \"legitimateInterest\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#property/2> <https://transpareo.com/vocab/vc/v1#propertyID> \"2\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#property/2> <https://transpareo.com/vocab/vc/v1#value> \"Acme Chemicals GmbH\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#property/2> <https://transpareo.com/vocab/vc/v1#valueDataType> \"xsd:string\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#property/4> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://transpareo.com/vocab/vc/v1#PropertyValue> .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#property/4> <https://schema.org/name> \"Hazardous Substances\"@en .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#property/4> <https://transpareo.com/vocab/vc/v1#propertyID> \"4\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#property/4> <https://transpareo.com/vocab/vc/v1#value> <https://dpp.acme-corp.com/dpp/abc12345#4/1> .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#property/4> <https://transpareo.com/vocab/vc/v1#value> <https://dpp.acme-corp.com/dpp/abc12345#4/2> .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#property/5> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://transpareo.com/vocab/vc/v1#PropertyValue> .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#property/5> <https://schema.org/name> \"Country of origin\"@en .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#property/5> <https://transpareo.com/vocab/vc/v1#propertyID> \"5\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#property/5> <https://transpareo.com/vocab/vc/v1#value> \"PT\"^^<https://transpareo.com/vocab/transpareo/v1#iso3166-1-alpha2> .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#property/5> <https://transpareo.com/vocab/vc/v1#valueDataType> \"xsd:string\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#property/transpareo-capacity> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://transpareo.com/vocab/vc/v1#PropertyValue> .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#property/transpareo-capacity> <https://schema.org/name> \"Capacity\"@en .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#property/transpareo-capacity> <https://transpareo.com/vocab/vc/v1#dictionaryReference> \"https://transpareo.com/vocab/transpareo/v1#capacity\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#property/transpareo-capacity> <https://transpareo.com/vocab/vc/v1#propertyID> \"transpareo:capacity\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#property/transpareo-capacity> <https://transpareo.com/vocab/vc/v1#value> \"12.5\"^^<http://www.w3.org/2001/XMLSchema#decimal> .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345#property/transpareo-capacity> <https://transpareo.com/vocab/vc/v1#valueDataType> \"xsd:decimal\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <dpp:DigitalProductPassport> .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345> <https://transpareo.com/vocab/transpareo/v1#passportLevel> \"item\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345> <https://transpareo.com/vocab/vc/v1#accessRights> <https://dpp.acme-corp.com/dpp/abc12345#accessRights> .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345> <https://transpareo.com/vocab/vc/v1#contentSpecificationIds> \"https://transpareo.com/spec/dpp/v1.0\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345> <https://transpareo.com/vocab/vc/v1#did> \"did:web:dpp.acme-corp.com\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345> <https://transpareo.com/vocab/vc/v1#dppSchemaVersion> \"EN 18223:2026\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345> <https://transpareo.com/vocab/vc/v1#dppStatus> \"in_use\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345> <https://transpareo.com/vocab/vc/v1#facilityID> \"7612345000039\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345> <https://transpareo.com/vocab/vc/v1#granularity> \"item\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345> <https://transpareo.com/vocab/vc/v1#identifiers> <https://dpp.acme-corp.com/dpp/abc12345#identifiers> .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345> <https://transpareo.com/vocab/vc/v1#identityCredentialUrl> \"https://dpp.acme-corp.com/.well-known/did.json\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345> <https://transpareo.com/vocab/vc/v1#issuer> <https://dpp.acme-corp.com/dpp/abc12345#issuer> .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345> <https://transpareo.com/vocab/vc/v1#lastUpdated> \"2026-12-05T21:18:50Z\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345> <https://transpareo.com/vocab/vc/v1#lifecycle> <https://dpp.acme-corp.com/dpp/abc12345#lifecycle> .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345> <https://transpareo.com/vocab/vc/v1#passportAlias> \"abc12345\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345> <https://transpareo.com/vocab/vc/v1#passportStatus> \"Active\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345> <https://transpareo.com/vocab/vc/v1#passportVersion> \"3\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345> <https://transpareo.com/vocab/vc/v1#platform> <https://dpp.acme-corp.com/dpp/abc12345#platform> .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345> <https://transpareo.com/vocab/vc/v1#priorVersion> \"2\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345> <https://transpareo.com/vocab/vc/v1#product> <https://dpp.acme-corp.com/dpp/abc12345#product> .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345> <https://transpareo.com/vocab/vc/v1#publishedAt> \"2026-12-05T21:18:50Z\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345> <https://transpareo.com/vocab/vc/v1#uniqueProductIdentifier> \"https://dpp.acme-corp.com/dpp/abc12345\" .\n",
+    "<https://dpp.acme-corp.com/dpp/abc12345> <https://transpareo.com/vocab/vc/v1#version> \"3\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n"
+  ],
+  "public_view": {
+    "@id": "https://dpp.acme-corp.com/dpp/abc12345#credential",
+    "type": [
+      "VerifiableCredential",
+      "dpp:DigitalProductPassport"
+    ],
+    "@context": [
+      "https://www.w3.org/ns/credentials/v2",
+      "https://transpareo.com/vocab/vc/v2",
+      "https://transpareo.com/vocab/transpareo/v2"
+    ],
+    "issuer": "did:web:dpp.acme-corp.com",
+    "credentialSubject": {
+      "@id": "https://dpp.acme-corp.com/dpp/abc12345",
+      "@type": "dpp:DigitalProductPassport",
+      "version": 3,
+      "dppSchemaVersion": "EN 18223:2026",
+      "publishedAt": "2026-12-05T21:18:50Z",
+      "lastUpdated": "2026-12-05T21:18:50Z",
+      "identifiers": {
+        "@id": "https://dpp.acme-corp.com/dpp/abc12345#identifiers",
+        "code": "abc12345"
+      },
+      "uniqueProductIdentifier": "https://dpp.acme-corp.com/dpp/abc12345",
+      "passportAlias": "abc12345",
+      "priorVersion": 2,
+      "issuer": {
+        "@id": "https://dpp.acme-corp.com/dpp/abc12345#issuer",
+        "@type": "Organization",
+        "name": "Acme Cosmetics GmbH",
+        "did": "did:web:dpp.acme-corp.com"
+      },
+      "platform": {
+        "@id": "https://dpp.acme-corp.com/dpp/abc12345#platform",
+        "@type": "Organization",
+        "name": "Transpareo",
+        "did": "did:web:transpareo.com"
+      },
+      "facilityID": "7612345000039",
+      "accessRights": {
+        "@id": "https://dpp.acme-corp.com/dpp/abc12345#accessRights",
+        "@type": "dpp:AccessRights",
+        "publicLicense": "https://creativecommons.org/licenses/by/4.0/",
+        "authorisedNote": ""
+      },
+      "dppStatus": "in_use",
+      "passportStatus": "Active",
+      "lifecycle": {
+        "@id": "https://dpp.acme-corp.com/dpp/abc12345#lifecycle",
+        "stage": "in_use",
+        "stageAt": "2026-05-01T10:00:00Z",
+        "priorStage": "placed_on_market"
+      },
+      "granularity": "item",
+      "passportLevel": "item",
+      "contentSpecificationIds": [
+        "https://transpareo.com/spec/dpp/v1.0"
+      ],
+      "product": {
+        "@id": "https://dpp.acme-corp.com/dpp/abc12345#product",
+        "@type": "Product",
+        "name": [
+          {
+            "@value": "Wundercreme",
+            "@language": "de"
+          },
+          {
+            "@value": "Wonder Cream",
+            "@language": "en"
+          }
+        ],
+        "brand": "Acme Cosmetics",
+        "category": "Cosmetics",
+        "images": [
+          {
+            "@id": "https://dpp.acme-corp.com/dpp/abc12345#product/images/0",
+            "thumbnail": "/media/abc.jpg",
+            "large": "/media/abc.jpg"
+          }
+        ],
+        "weight": {
+          "@id": "https://dpp.acme-corp.com/dpp/abc12345#product/weight",
+          "@type": "QuantitativeValue",
+          "value": {
+            "@type": "xsd:decimal",
+            "@value": "250.0"
+          },
+          "unitCode": "KGM",
+          "valueDataType": "xsd:decimal"
+        },
+        "properties": [
+          {
+            "@id": "https://dpp.acme-corp.com/dpp/abc12345#property/1",
+            "@type": "PropertyValue",
+            "propertyID": "1",
+            "name": [
+              {
+                "@value": "Origin",
+                "@language": "en"
+              }
+            ],
+            "valueDataType": "xsd:string",
+            "value": "Germany"
+          },
+          {
+            "@id": "https://dpp.acme-corp.com/dpp/abc12345#property/5",
+            "@type": "PropertyValue",
+            "propertyID": "5",
+            "name": [
+              {
+                "@value": "Country of origin",
+                "@language": "en"
+              }
+            ],
+            "valueDataType": "xsd:string",
+            "value": {
+              "@value": "PT",
+              "@type": "https://transpareo.com/vocab/transpareo/v1#iso3166-1-alpha2"
+            }
+          },
+          {
+            "@id": "https://dpp.acme-corp.com/dpp/abc12345#property/transpareo-capacity",
+            "@type": "PropertyValue",
+            "propertyID": "transpareo:capacity",
+            "name": [
+              {
+                "@value": "Capacity",
+                "@language": "en"
+              }
+            ],
+            "dictionaryReference": "https://transpareo.com/vocab/transpareo/v1#capacity",
+            "valueDataType": "xsd:decimal",
+            "value": {
+              "@value": "12.5",
+              "@type": "xsd:decimal"
+            }
+          },
+          {
+            "@id": "https://dpp.acme-corp.com/dpp/abc12345#property/4",
+            "@type": "PropertyValue",
+            "propertyID": "4",
+            "name": [
+              {
+                "@value": "Hazardous Substances",
+                "@language": "en"
+              }
+            ],
+            "value": [
+              {
+                "name": "LiPF6",
+                "weight_percent": {
+                  "@value": "3.5",
+                  "@type": "xsd:decimal"
+                },
+                "elementId": "4/1",
+                "@id": "https://dpp.acme-corp.com/dpp/abc12345#4/1"
+              },
+              {
+                "name": "Graphite",
+                "weight_percent": {
+                  "@value": "12.0",
+                  "@type": "xsd:decimal"
+                },
+                "elementId": "4/2",
+                "@id": "https://dpp.acme-corp.com/dpp/abc12345#4/2"
+              }
+            ]
+          }
+        ],
+        "description": [
+          {
+            "@value": "A cream for every day",
+            "@language": "en"
+          }
+        ],
+        "manufacturer": {
+          "@id": "https://dpp.acme-corp.com/dpp/abc12345#product/manufacturer",
+          "@type": "Organization",
+          "name": "Hans Tester GmbH",
+          "city": "Bern",
+          "countryCode": "CH",
+          "operatorId": "7612345000039"
+        }
+      },
+      "passportVersion": 3,
+      "did": "did:web:dpp.acme-corp.com",
+      "identityCredentialUrl": "https://dpp.acme-corp.com/.well-known/did.json"
+    },
+    "proof": [
+      {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "ecdsa-sd-2023",
+        "created": "2026-05-01T12:00:00Z",
+        "verificationMethod": "did:web:dpp.acme-corp.com#key-3",
+        "proofPurpose": "assertionMethod",
+        "proofValue": "u2V0BhVhgHsko2y3s-RfufuZLdvj_ciWQKsP2qF6S5TE4glfK6zsSLv9Z96rdayzec9oW2dMY6ZW2dy0vfx9WhgCdRfoRdFxpFMK6Ix68DvNN1EEYyeY-51TNPOjknJfC60ZndkNgWDOBJAIABuRgUguRsJEZjFIW_8SmDr0Gn1Ktx15Kqx6er9GmXiezHKv17v01iIvoi2UxfjuAoJhbAAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBgYGRgaGBsYHBgdGB4YHxggGCEYIhgjGCQYJRgmGCcYKBgpGCoYKxgsGC0YLhgvGDAYMRgyGDMYNBg1GDYYNxg4GDkYOhg7GDwYPRg-GD8YQBhBGEIYQxhEGEUYRhhHGEgYSRhKGEsYTBhNGE4YTxhQGFEYUhhTGFQYVRhWGFcYWBhZGFo"
+      },
+      {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "ecdsa-sd-2023",
+        "created": "2026-05-01T12:00:00Z",
+        "verificationMethod": "did:web:transpareo.com#key-5",
+        "proofPurpose": "assertionMethod",
+        "proofValue": "u2V0BhVhgcSDuEUHj7YEE4p43fkOL3nhxRljjeUV4K0xkzHdn33dJFeITcFjVe1kQ2Cr_fGQFyvd1vpWuzYKBglP_n2NJektI7kDO8cVAGo84xwwd1GDa8NYo7r5jWPvEF5U5Zg70WDOBJAMd6A-jDmEu5tm7vTcEJPm5A4sfp4ncZngMNGycDwC6WM4j-LZgZZtm9PA1qxqUqu-AoJhbAAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBgYGRgaGBsYHBgdGB4YHxggGCEYIhgjGCQYJRgmGCcYKBgpGCoYKxgsGC0YLhgvGDAYMRgyGDMYNBg1GDYYNxg4GDkYOhg7GDwYPRg-GD8YQBhBGEIYQxhEGEUYRhhHGEgYSRhKGEsYTBhNGE4YTxhQGFEYUhhTGFQYVRhWGFcYWBhZGFo"
+      }
+    ]
+  },
+  "public_view_hash_hex": "bb483575bd63ceee12ab34ae737f0bd30920d1cba71673408b538df45849a81c",
+  "contexts": {
+    "https://www.w3.org/ns/credentials/v2": {
+      "@context": {
+        "@protected": true,
+        "id": "@id",
+        "type": "@type",
+        "description": "https://schema.org/description",
+        "digestMultibase": {
+          "@id": "https://w3id.org/security#digestMultibase",
+          "@type": "https://w3id.org/security#multibase"
+        },
+        "digestSRI": {
+          "@id": "https://www.w3.org/2018/credentials#digestSRI",
+          "@type": "https://www.w3.org/2018/credentials#sriString"
+        },
+        "mediaType": {
+          "@id": "https://schema.org/encodingFormat"
+        },
+        "name": "https://schema.org/name",
+        "VerifiableCredential": {
+          "@id": "https://www.w3.org/2018/credentials#VerifiableCredential",
+          "@context": {
+            "@protected": true,
+            "id": "@id",
+            "type": "@type",
+            "confidenceMethod": {
+              "@id": "https://www.w3.org/2018/credentials#confidenceMethod",
+              "@type": "@id"
+            },
+            "credentialSchema": {
+              "@id": "https://www.w3.org/2018/credentials#credentialSchema",
+              "@type": "@id"
+            },
+            "credentialStatus": {
+              "@id": "https://www.w3.org/2018/credentials#credentialStatus",
+              "@type": "@id"
+            },
+            "credentialSubject": {
+              "@id": "https://www.w3.org/2018/credentials#credentialSubject",
+              "@type": "@id"
+            },
+            "description": "https://schema.org/description",
+            "evidence": {
+              "@id": "https://www.w3.org/2018/credentials#evidence",
+              "@type": "@id"
+            },
+            "issuer": {
+              "@id": "https://www.w3.org/2018/credentials#issuer",
+              "@type": "@id"
+            },
+            "name": "https://schema.org/name",
+            "proof": {
+              "@id": "https://w3id.org/security#proof",
+              "@type": "@id",
+              "@container": "@graph"
+            },
+            "refreshService": {
+              "@id": "https://www.w3.org/2018/credentials#refreshService",
+              "@type": "@id"
+            },
+            "relatedResource": {
+              "@id": "https://www.w3.org/2018/credentials#relatedResource",
+              "@type": "@id"
+            },
+            "renderMethod": {
+              "@id": "https://www.w3.org/2018/credentials#renderMethod",
+              "@type": "@id"
+            },
+            "termsOfUse": {
+              "@id": "https://www.w3.org/2018/credentials#termsOfUse",
+              "@type": "@id"
+            },
+            "validFrom": {
+              "@id": "https://www.w3.org/2018/credentials#validFrom",
+              "@type": "http://www.w3.org/2001/XMLSchema#dateTime"
+            },
+            "validUntil": {
+              "@id": "https://www.w3.org/2018/credentials#validUntil",
+              "@type": "http://www.w3.org/2001/XMLSchema#dateTime"
+            }
+          }
+        },
+        "EnvelopedVerifiableCredential": "https://www.w3.org/2018/credentials#EnvelopedVerifiableCredential",
+        "VerifiablePresentation": {
+          "@id": "https://www.w3.org/2018/credentials#VerifiablePresentation",
+          "@context": {
+            "@protected": true,
+            "id": "@id",
+            "type": "@type",
+            "holder": {
+              "@id": "https://www.w3.org/2018/credentials#holder",
+              "@type": "@id"
+            },
+            "proof": {
+              "@id": "https://w3id.org/security#proof",
+              "@type": "@id",
+              "@container": "@graph"
+            },
+            "termsOfUse": {
+              "@id": "https://www.w3.org/2018/credentials#termsOfUse",
+              "@type": "@id"
+            },
+            "verifiableCredential": {
+              "@id": "https://www.w3.org/2018/credentials#verifiableCredential",
+              "@type": "@id",
+              "@container": "@graph",
+              "@context": null
+            }
+          }
+        },
+        "EnvelopedVerifiablePresentation": "https://www.w3.org/2018/credentials#EnvelopedVerifiablePresentation",
+        "JsonSchemaCredential": "https://www.w3.org/2018/credentials#JsonSchemaCredential",
+        "JsonSchema": {
+          "@id": "https://www.w3.org/2018/credentials#JsonSchema",
+          "@context": {
+            "@protected": true,
+            "id": "@id",
+            "type": "@type",
+            "jsonSchema": {
+              "@id": "https://www.w3.org/2018/credentials#jsonSchema",
+              "@type": "@json"
+            }
+          }
+        },
+        "BitstringStatusListCredential": "https://www.w3.org/ns/credentials/status#BitstringStatusListCredential",
+        "BitstringStatusList": {
+          "@id": "https://www.w3.org/ns/credentials/status#BitstringStatusList",
+          "@context": {
+            "@protected": true,
+            "id": "@id",
+            "type": "@type",
+            "encodedList": {
+              "@id": "https://www.w3.org/ns/credentials/status#encodedList",
+              "@type": "https://w3id.org/security#multibase"
+            },
+            "statusPurpose": "https://www.w3.org/ns/credentials/status#statusPurpose",
+            "ttl": "https://www.w3.org/ns/credentials/status#ttl"
+          }
+        },
+        "BitstringStatusListEntry": {
+          "@id": "https://www.w3.org/ns/credentials/status#BitstringStatusListEntry",
+          "@context": {
+            "@protected": true,
+            "id": "@id",
+            "type": "@type",
+            "statusListCredential": {
+              "@id": "https://www.w3.org/ns/credentials/status#statusListCredential",
+              "@type": "@id"
+            },
+            "statusListIndex": "https://www.w3.org/ns/credentials/status#statusListIndex",
+            "statusPurpose": "https://www.w3.org/ns/credentials/status#statusPurpose",
+            "statusMessage": {
+              "@id": "https://www.w3.org/ns/credentials/status#statusMessage",
+              "@context": {
+                "@protected": true,
+                "id": "@id",
+                "type": "@type",
+                "message": "https://www.w3.org/ns/credentials/status#message",
+                "status": "https://www.w3.org/ns/credentials/status#status"
+              }
+            },
+            "statusReference": {
+              "@id": "https://www.w3.org/ns/credentials/status#statusReference",
+              "@type": "@id"
+            },
+            "statusSize": {
+              "@id": "https://www.w3.org/ns/credentials/status#statusSize",
+              "@type": "https://www.w3.org/2001/XMLSchema#integer"
+            }
+          }
+        },
+        "DataIntegrityProof": {
+          "@id": "https://w3id.org/security#DataIntegrityProof",
+          "@context": {
+            "@protected": true,
+            "id": "@id",
+            "type": "@type",
+            "challenge": "https://w3id.org/security#challenge",
+            "created": {
+              "@id": "http://purl.org/dc/terms/created",
+              "@type": "http://www.w3.org/2001/XMLSchema#dateTime"
+            },
+            "cryptosuite": {
+              "@id": "https://w3id.org/security#cryptosuite",
+              "@type": "https://w3id.org/security#cryptosuiteString"
+            },
+            "domain": "https://w3id.org/security#domain",
+            "expires": {
+              "@id": "https://w3id.org/security#expiration",
+              "@type": "http://www.w3.org/2001/XMLSchema#dateTime"
+            },
+            "nonce": "https://w3id.org/security#nonce",
+            "previousProof": {
+              "@id": "https://w3id.org/security#previousProof",
+              "@type": "@id"
+            },
+            "proofPurpose": {
+              "@id": "https://w3id.org/security#proofPurpose",
+              "@type": "@vocab",
+              "@context": {
+                "@protected": true,
+                "id": "@id",
+                "type": "@type",
+                "assertionMethod": {
+                  "@id": "https://w3id.org/security#assertionMethod",
+                  "@type": "@id",
+                  "@container": "@set"
+                },
+                "authentication": {
+                  "@id": "https://w3id.org/security#authenticationMethod",
+                  "@type": "@id",
+                  "@container": "@set"
+                },
+                "capabilityDelegation": {
+                  "@id": "https://w3id.org/security#capabilityDelegationMethod",
+                  "@type": "@id",
+                  "@container": "@set"
+                },
+                "capabilityInvocation": {
+                  "@id": "https://w3id.org/security#capabilityInvocationMethod",
+                  "@type": "@id",
+                  "@container": "@set"
+                },
+                "keyAgreement": {
+                  "@id": "https://w3id.org/security#keyAgreementMethod",
+                  "@type": "@id",
+                  "@container": "@set"
+                }
+              }
+            },
+            "proofValue": {
+              "@id": "https://w3id.org/security#proofValue",
+              "@type": "https://w3id.org/security#multibase"
+            },
+            "verificationMethod": {
+              "@id": "https://w3id.org/security#verificationMethod",
+              "@type": "@id"
+            }
+          }
+        },
+        "...": {
+          "@id": "https://www.iana.org/assignments/jwt#..."
+        },
+        "_sd": {
+          "@id": "https://www.iana.org/assignments/jwt#_sd",
+          "@type": "@json"
+        },
+        "_sd_alg": {
+          "@id": "https://www.iana.org/assignments/jwt#_sd_alg"
+        },
+        "aud": {
+          "@id": "https://www.iana.org/assignments/jwt#aud",
+          "@type": "@id"
+        },
+        "cnf": {
+          "@id": "https://www.iana.org/assignments/jwt#cnf",
+          "@context": {
+            "@protected": true,
+            "kid": {
+              "@id": "https://www.iana.org/assignments/jwt#kid",
+              "@type": "@id"
+            },
+            "jwk": {
+              "@id": "https://www.iana.org/assignments/jwt#jwk",
+              "@type": "@json"
+            }
+          }
+        },
+        "exp": {
+          "@id": "https://www.iana.org/assignments/jwt#exp",
+          "@type": "https://www.w3.org/2001/XMLSchema#nonNegativeInteger"
+        },
+        "iat": {
+          "@id": "https://www.iana.org/assignments/jwt#iat",
+          "@type": "https://www.w3.org/2001/XMLSchema#nonNegativeInteger"
+        },
+        "iss": {
+          "@id": "https://www.iana.org/assignments/jose#iss",
+          "@type": "@id"
+        },
+        "jku": {
+          "@id": "https://www.iana.org/assignments/jose#jku",
+          "@type": "@id"
+        },
+        "kid": {
+          "@id": "https://www.iana.org/assignments/jose#kid",
+          "@type": "@id"
+        },
+        "nbf": {
+          "@id": "https://www.iana.org/assignments/jwt#nbf",
+          "@type": "https://www.w3.org/2001/XMLSchema#nonNegativeInteger"
+        },
+        "sub": {
+          "@id": "https://www.iana.org/assignments/jose#sub",
+          "@type": "@id"
+        },
+        "x5u": {
+          "@id": "https://www.iana.org/assignments/jose#x5u",
+          "@type": "@id"
+        }
+      }
+    },
+    "https://transpareo.com/vocab/vc/v2": {
+      "@context": {
+        "@version": 1.1,
+        "@vocab": "https://transpareo.com/vocab/vc/v1#"
+      }
+    },
+    "https://transpareo.com/vocab/transpareo/v2": {
+      "@context": {
+        "@version": 1.1,
+        "transpareo": "https://transpareo.com/vocab/transpareo/v1#",
+        "xsd": "http://www.w3.org/2001/XMLSchema#",
+        "dppEventId": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#dppEventId",
+          "@type": "xsd:string"
+        },
+        "eventType": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#eventType",
+          "@type": "xsd:string"
+        },
+        "versionNumber": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#versionNumber",
+          "@type": "xsd:integer"
+        },
+        "statusFrom": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#statusFrom",
+          "@type": "xsd:string"
+        },
+        "statusTo": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#statusTo",
+          "@type": "xsd:string"
+        },
+        "scope": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#scope",
+          "@type": "xsd:string"
+        },
+        "Disp-unchanged": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#Disp-unchanged"
+        },
+        "code": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#code",
+          "@type": "xsd:string"
+        },
+        "currentVersion": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#currentVersion",
+          "@type": "xsd:integer"
+        },
+        "originCountry": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#originCountry",
+          "@type": "xsd:string"
+        },
+        "capacity": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#capacity",
+          "@type": "xsd:decimal"
+        },
+        "tradeSecret": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#tradeSecret",
+          "@type": "xsd:string"
+        },
+        "carbonFootprint": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#carbonFootprint",
+          "@type": "xsd:decimal"
+        },
+        "recycledContent": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#recycledContent",
+          "@type": "xsd:decimal"
+        },
+        "repairabilityScore": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#repairabilityScore",
+          "@type": "xsd:decimal"
+        },
+        "energyEfficiencyClass": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#energyEfficiencyClass",
+          "@type": "xsd:string"
+        },
+        "hazardousSubstance": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#hazardousSubstance",
+          "@type": "xsd:string"
+        },
+        "criticalRawMaterials": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#criticalRawMaterials",
+          "@type": "xsd:string"
+        },
+        "disassemblyInstructions": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#disassemblyInstructions",
+          "@type": "xsd:string"
+        },
+        "materialComposition": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#materialComposition"
+        },
+        "actorLabel": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#actorLabel",
+          "@type": "xsd:string"
+        },
+        "declarationOfConformity": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#declarationOfConformity"
+        },
+        "technicalDocumentation": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#technicalDocumentation"
+        },
+        "testReport": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#testReport"
+        },
+        "instructionsForUse": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#instructionsForUse"
+        },
+        "repairInstructions": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#repairInstructions"
+        },
+        "recyclingInstructions": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#recyclingInstructions"
+        },
+        "environmentalProductDeclaration": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#environmentalProductDeclaration"
+        },
+        "substancesOfConcernDeclaration": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#substancesOfConcernDeclaration"
+        },
+        "recycledContentDeclaration": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#recycledContentDeclaration"
+        },
+        "fibreCompositionLabel": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#fibreCompositionLabel"
+        },
+        "careInstructions": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#careInstructions"
+        },
+        "chemicalComplianceCertificate": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#chemicalComplianceCertificate"
+        },
+        "durabilityTestReport": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#durabilityTestReport"
+        },
+        "rohsDeclaration": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#rohsDeclaration"
+        },
+        "weeeRegistration": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#weeeRegistration"
+        },
+        "energyLabel": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#energyLabel"
+        },
+        "softwareUpdatePolicy": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#softwareUpdatePolicy"
+        },
+        "formaldehydeEmissionCertificate": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#formaldehydeEmissionCertificate"
+        },
+        "flammabilityCertificate": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#flammabilityCertificate"
+        },
+        "stabilityTestReport": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#stabilityTestReport"
+        },
+        "tyreLabel": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#tyreLabel"
+        },
+        "typeApprovalCertificate": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#typeApprovalCertificate"
+        },
+        "rollingResistanceTestReport": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#rollingResistanceTestReport"
+        },
+        "wetGripTestReport": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#wetGripTestReport"
+        },
+        "noiseTestReport": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#noiseTestReport"
+        },
+        "declarationOfPerformance": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#declarationOfPerformance"
+        },
+        "ceCertificate": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#ceCertificate"
+        },
+        "reactionToFireClassification": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#reactionToFireClassification"
+        },
+        "safetyDataSheet": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#safetyDataSheet"
+        },
+        "reachRegistrationDossier": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#reachRegistrationDossier"
+        },
+        "clpClassification": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#clpClassification"
+        },
+        "exposureScenario": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#exposureScenario"
+        },
+        "recyclabilityAssessment": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#recyclabilityAssessment"
+        },
+        "recycledContentCertificate": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#recycledContentCertificate"
+        },
+        "compostabilityCertificate": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#compostabilityCertificate"
+        },
+        "materialComplianceDeclaration": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#materialComplianceDeclaration"
+        },
+        "declarationOfCompliance": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#declarationOfCompliance"
+        },
+        "migrationTestReport": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#migrationTestReport"
+        },
+        "gmpDeclaration": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#gmpDeclaration"
+        },
+        "inspectionCertificate": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#inspectionCertificate"
+        },
+        "alloyCompositionCertificate": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#alloyCompositionCertificate"
+        },
+        "dynamic": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#dynamic",
+          "@type": "xsd:boolean"
+        },
+        "passportLevel": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#passportLevel",
+          "@type": "xsd:string"
+        },
+        "unitPassportLevel": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#unitPassportLevel",
+          "@type": "xsd:string"
+        },
+        "unitPassportLookup": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#unitPassportLookup",
+          "@type": "xsd:string"
+        },
+        "lotManufacturedOn": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#lotManufacturedOn",
+          "@type": "xsd:date"
+        },
+        "cnCode": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#cnCode",
+          "@type": "xsd:string"
+        },
+        "unpublishedChanges": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#unpublishedChanges",
+          "@type": "xsd:boolean"
+        },
+        "iso3166-1-alpha2": {
+          "@id": "https://transpareo.com/vocab/transpareo/v1#iso3166-1-alpha2"
+        },
+        "downloads": {
+          "@id": "https://transpareo.com/vocab/transpareo/v2#downloads"
+        },
+        "fileDigest": {
+          "@id": "https://transpareo.com/vocab/transpareo/v2#fileDigest",
+          "@type": "xsd:string"
+        },
+        "fileVersions": {
+          "@id": "https://transpareo.com/vocab/transpareo/v2#fileVersions"
+        },
+        "fileLanguages": {
+          "@id": "https://transpareo.com/vocab/transpareo/v2#fileLanguages",
+          "@type": "xsd:language"
+        },
+        "documentType": {
+          "@id": "https://transpareo.com/vocab/transpareo/v2#documentType"
+        },
+        "documentIssuer": {
+          "@id": "https://transpareo.com/vocab/transpareo/v2#documentIssuer",
+          "@type": "xsd:string"
+        },
+        "documentNumber": {
+          "@id": "https://transpareo.com/vocab/transpareo/v2#documentNumber",
+          "@type": "xsd:string"
+        },
+        "documentValidFrom": {
+          "@id": "https://transpareo.com/vocab/transpareo/v2#documentValidFrom",
+          "@type": "xsd:date"
+        },
+        "documentValidUntil": {
+          "@id": "https://transpareo.com/vocab/transpareo/v2#documentValidUntil",
+          "@type": "xsd:date"
+        },
+        "operatorId": {
+          "@id": "https://transpareo.com/vocab/transpareo/v2#operatorId",
+          "@type": "xsd:string"
+        },
+        "document-type": {
+          "@id": "https://transpareo.com/vocab/transpareo/v2#document-type"
+        }
+      }
+    }
+  },
+  "view_p256_temporary_key": {
+    "@id": "https://dpp.acme-corp.com/dpp/abc12345#credential",
+    "type": [
+      "VerifiableCredential",
+      "dpp:DigitalProductPassport"
+    ],
+    "@context": [
+      "https://www.w3.org/ns/credentials/v2",
+      "https://transpareo.com/vocab/vc/v2",
+      "https://transpareo.com/vocab/transpareo/v2"
+    ],
+    "issuer": "did:web:dpp.acme-corp.com",
+    "credentialSubject": {
+      "@id": "https://dpp.acme-corp.com/dpp/abc12345",
+      "@type": "dpp:DigitalProductPassport",
+      "version": 3,
+      "dppSchemaVersion": "EN 18223:2026",
+      "publishedAt": "2026-12-05T21:18:50Z",
+      "lastUpdated": "2026-12-05T21:18:50Z",
+      "identifiers": {
+        "@id": "https://dpp.acme-corp.com/dpp/abc12345#identifiers",
+        "code": "abc12345"
+      },
+      "uniqueProductIdentifier": "https://dpp.acme-corp.com/dpp/abc12345",
+      "passportAlias": "abc12345",
+      "priorVersion": 2,
+      "issuer": {
+        "@id": "https://dpp.acme-corp.com/dpp/abc12345#issuer",
+        "@type": "Organization",
+        "name": "Acme Cosmetics GmbH",
+        "did": "did:web:dpp.acme-corp.com"
+      },
+      "platform": {
+        "@id": "https://dpp.acme-corp.com/dpp/abc12345#platform",
+        "@type": "Organization",
+        "name": "Transpareo",
+        "did": "did:web:transpareo.com"
+      },
+      "facilityID": "7612345000039",
+      "accessRights": {
+        "@id": "https://dpp.acme-corp.com/dpp/abc12345#accessRights",
+        "@type": "dpp:AccessRights",
+        "publicLicense": "https://creativecommons.org/licenses/by/4.0/",
+        "authorisedNote": ""
+      },
+      "dppStatus": "in_use",
+      "passportStatus": "Active",
+      "lifecycle": {
+        "@id": "https://dpp.acme-corp.com/dpp/abc12345#lifecycle",
+        "stage": "in_use",
+        "stageAt": "2026-05-01T10:00:00Z",
+        "priorStage": "placed_on_market"
+      },
+      "granularity": "item",
+      "passportLevel": "item",
+      "contentSpecificationIds": [
+        "https://transpareo.com/spec/dpp/v1.0"
+      ],
+      "product": {
+        "@id": "https://dpp.acme-corp.com/dpp/abc12345#product",
+        "@type": "Product",
+        "name": [
+          {
+            "@value": "Wundercreme",
+            "@language": "de"
+          },
+          {
+            "@value": "Wonder Cream",
+            "@language": "en"
+          }
+        ],
+        "brand": "Acme Cosmetics",
+        "category": "Cosmetics",
+        "images": [
+          {
+            "@id": "https://dpp.acme-corp.com/dpp/abc12345#product/images/0",
+            "thumbnail": "/media/abc.jpg",
+            "large": "/media/abc.jpg"
+          }
+        ],
+        "weight": {
+          "@id": "https://dpp.acme-corp.com/dpp/abc12345#product/weight",
+          "@type": "QuantitativeValue",
+          "value": {
+            "@type": "xsd:decimal",
+            "@value": "250.0"
+          },
+          "unitCode": "KGM",
+          "valueDataType": "xsd:decimal"
+        },
+        "properties": [
+          {
+            "@id": "https://dpp.acme-corp.com/dpp/abc12345#property/1",
+            "@type": "PropertyValue",
+            "propertyID": "1",
+            "name": [
+              {
+                "@value": "Origin",
+                "@language": "en"
+              }
+            ],
+            "valueDataType": "xsd:string",
+            "value": "Germany"
+          },
+          {
+            "@id": "https://dpp.acme-corp.com/dpp/abc12345#property/5",
+            "@type": "PropertyValue",
+            "propertyID": "5",
+            "name": [
+              {
+                "@value": "Country of origin",
+                "@language": "en"
+              }
+            ],
+            "valueDataType": "xsd:string",
+            "value": {
+              "@value": "PT",
+              "@type": "https://transpareo.com/vocab/transpareo/v1#iso3166-1-alpha2"
+            }
+          },
+          {
+            "@id": "https://dpp.acme-corp.com/dpp/abc12345#property/transpareo-capacity",
+            "@type": "PropertyValue",
+            "propertyID": "transpareo:capacity",
+            "name": [
+              {
+                "@value": "Capacity",
+                "@language": "en"
+              }
+            ],
+            "dictionaryReference": "https://transpareo.com/vocab/transpareo/v1#capacity",
+            "valueDataType": "xsd:decimal",
+            "value": {
+              "@value": "12.5",
+              "@type": "xsd:decimal"
+            }
+          },
+          {
+            "@id": "https://dpp.acme-corp.com/dpp/abc12345#property/4",
+            "@type": "PropertyValue",
+            "propertyID": "4",
+            "name": [
+              {
+                "@value": "Hazardous Substances",
+                "@language": "en"
+              }
+            ],
+            "value": [
+              {
+                "name": "LiPF6",
+                "weight_percent": {
+                  "@value": "3.5",
+                  "@type": "xsd:decimal"
+                },
+                "elementId": "4/1",
+                "@id": "https://dpp.acme-corp.com/dpp/abc12345#4/1"
+              },
+              {
+                "name": "Graphite",
+                "weight_percent": {
+                  "@value": "12.0",
+                  "@type": "xsd:decimal"
+                },
+                "elementId": "4/2",
+                "@id": "https://dpp.acme-corp.com/dpp/abc12345#4/2"
+              }
+            ]
+          },
+          {
+            "@id": "https://dpp.acme-corp.com/dpp/abc12345#property/2",
+            "@type": "PropertyValue",
+            "propertyID": "2",
+            "name": [
+              {
+                "@value": "Supplier",
+                "@language": "en"
+              }
+            ],
+            "valueDataType": "xsd:string",
+            "value": "Acme Chemicals GmbH",
+            "access": "legitimateInterest"
+          }
+        ],
+        "description": [
+          {
+            "@value": "A cream for every day",
+            "@language": "en"
+          }
+        ],
+        "manufacturer": {
+          "@id": "https://dpp.acme-corp.com/dpp/abc12345#product/manufacturer",
+          "@type": "Organization",
+          "name": "Hans Tester GmbH",
+          "city": "Bern",
+          "countryCode": "CH",
+          "operatorId": "7612345000039"
+        }
+      },
+      "passportVersion": 3,
+      "did": "did:web:dpp.acme-corp.com",
+      "identityCredentialUrl": "https://dpp.acme-corp.com/.well-known/did.json"
+    },
+    "proof": [
+      {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "ecdsa-sd-2023",
+        "created": "2026-05-01T12:00:00Z",
+        "verificationMethod": "did:web:dpp.acme-corp.com#key-3",
+        "proofPurpose": "assertionMethod",
+        "proofValue": "u2V0BhVhgpVdA3-pnj1RYFYDOYmOCMyEHbyCkwUC2tiNcGyM6hblZZtZyR5d-npWG1lQ6X-81LLZKU2CQgt50z9djaq5fj1PBc0fyS1Re-Qb2clteim_nPazQpY2bchg_j9kMLr7lWCOAJAK57SydQZpe-K8_bNO1HMUrgKaLTfTyIf1ZpkKnXCZll4dYQIti8QboskJTnP6slXkmX3OVQTABdsMAqR4Fk9Fe4Sd16WzcSzJENOwtO1BJdGz6JNKQsDB_CimWdEBICURqH6ZYQDlfK_j_zNyt-wkauzljHAkcMNOP9Xby2tg7j-e0PQxpalupaWTICvFVs3hO9wrH-4pVfR67mm1USAglY8HPwIdYQMHYV7kKKwWc6uELO3hkFDMMELvu0IdPE8lIdJpe9k7WE7coHHZMfwABEH4mYPVdBdiFvFmwooMItvCl0x7XWChYQCJEb9q8KLL5ZkzEl6gDy_CBttzTctMQ3T7Ma5ZubQa-sGD13wJAtDd0lexsU83UAArktkMM_bfxItk4C6KtTzFYQJisCVOqwUiTwwvmtMIxZP1F1XhgUoC3f2vNGmxuCr2_uq6Imk7fxJtOmfp3qo0nGKGoRvlgpSaGZnAWx_Pi441YQHjmNPnLT--RwyNn6UJ-HGmvswhjp7AxkhS6pQ3GPUaFUi0WVvBW0RVbQPCnhk6WDgQ6YLRrLnztvzOfFbg6MBhYQL3ytuXLG0hgq_zCmdgJIbUchAUxYqlFpE6Alxq4BfabZtue8ytUCR8ZyviG6o1sAkBxp63lkmVldPKj6j46-rWgmFsAAQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGBgZGBoYGxgcGB0YHhgfGCAYIRgiGCMYJBglGCYYJxgoGCkYKhgsGC0YLhgvGDAYMRgyGDMYNBg7GDwYPRg-GD8YQBhBGEIYQxhEGEUYRhhHGEgYSRhKGEsYTBhNGE4YTxhQGFEYUhhTGFQYVRhWGFcYWBhZGFoYWxhcGF0YXhhfGGAYYQ"
+      },
+      {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "ecdsa-sd-2023",
+        "created": "2026-05-01T12:00:00Z",
+        "verificationMethod": "did:web:transpareo.com#key-5",
+        "proofPurpose": "assertionMethod",
+        "proofValue": "u2V0BhVhgb4UzUCLVOsNjik64PmO8PejvfjuvtA2STw0V64q2h69AiUDEMPbspzrTaR0GW69QlgtFcC4RU3q8_9EzCZBuTxflg9gVdozLNaeGPwiZPE_3TuHqPqJk9IWSE7L8WAgZWCOAJAOQ3TuQ6b7ZQV0uoiK_qnUYj6Q3-4klJgtvWeGPDsT0tIdYQGVKXaht7wIN-cI0AE9afHAW6n2vpAdNXwlQHS57muTvw0KhvT-j3fSEuM9uSgFo1jsm58h_wL35NyhdoWIx-6NYQLraIXK31iH1F8lgfiuJuDcA8J-C0dzGcEgW87q-hxGJ8nUdsTezkPFyClQaKRRyldUphz8Y1zbv_lEzoRSiDQRYQE7ONNsoGpNB-5pasGNNsdSvEUDvFBTlUBND8Wl7tU3SSSbbVjDZcC3e55Z8ZuhMA3T3PlgIu0GfmRRB--DvtI1YQGujdR8oRe6bjiPPL8Z4pBuFp01PAB8It8yEr6LbQQqehdBSqKezJXgt1kM-KvsBDkyxSyFL0Pe18DGtElzv9KlYQDDW_MNBj0JaDpIp8KGe3A6ulUOvmBIBECArS9Sny0pOBmdqTwIjovyMCgGhzSuWwxS5cnF5wLUjD45pXdf-puhYQJ1QtcCG3Z6qSIimZRikKkqoF-Tfm2rtG4psIEEqIsfNZzQdwzXXt6yeTyUWLnzUXIA9dIJuHlOUnPeHe8hOwsNYQJhMr__VGPmm8VOw7DCV7McvwM0_gesa_BZskm76p06PyyTfCZtucBDuJ4ljNIb2xDLO1xTocVV9C6elwwgZM6OgmFsAAQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGBgZGBoYGxgcGB0YHhgfGCAYIRgiGCMYJBglGCYYJxgoGCkYKhgsGC0YLhgvGDAYMRgyGDMYNBg7GDwYPRg-GD8YQBhBGEIYQxhEGEUYRhhHGEgYSRhKGEsYTBhNGE4YTxhQGFEYUhhTGFQYVRhWGFcYWBhZGFoYWxhcGF0YXhhfGGAYYQ"
+      }
+    ]
+  }
+}
