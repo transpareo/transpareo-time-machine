@@ -41,7 +41,9 @@ interface Budget {
 const BUDGETS: ReadonlyArray<Budget> = [
   // 77 KB since the selective-disclosure credential verifies
   // on P-384 beside P-256: hashes, labels and the key pairing
-  // by curve, with room for the ecdsa-jcs-2019 suite. 76 KB came
+  // by curve, and the dispatch that judges each proof by its
+  // own suite and lists an unknown one as not checked, with
+  // room for the ecdsa-jcs-2019 suite. 76 KB came
   // when every pinned file listed under Downloads: the
   // row visibility the property list and Downloads share,
   // the file tiles with their jump to the file, and the page
@@ -55,11 +57,11 @@ const BUDGETS: ReadonlyArray<Budget> = [
   // model and lot passports: the walk-up band, the
   // unit-passport line, their labels and four context terms.
   { file: 'transpareo-time-machine.js', maxGzipBytes: 77 * 1024, dir: 'dist' },
-  // 36 KB since the same P-384 credential path, with the
-  // same room for ecdsa-jcs-2019. 35 KB came when the
-  // canonicalizer read every key of a context map as JSON-LD
-  // does or rejected it: protected terms, containers, the
-  // order inside one map. 34 KB came
+  // 36 KB since the same P-384 credential path and per-proof
+  // dispatch, with the same room for ecdsa-jcs-2019. 35 KB
+  // came when the canonicalizer read every key of a context
+  // map as JSON-LD does or rejected it: protected terms,
+  // containers, the order inside one map. 34 KB came
   // when passports led with the W3C credentials context: its
   // full copy, which the verifier needs to read the envelope
   // and proof terms the way the publisher signed them. 33 KB
@@ -69,13 +71,13 @@ const BUDGETS: ReadonlyArray<Budget> = [
   // the Transpareo context ride every entry whole), 31 KB
   // with the withdrawal sentences.
   { file: 'dpp-verifier.js', maxGzipBytes: 36 * 1024, dir: 'dist' },
-  // 75 KB since the P-384 credential path, which the embed
-  // entry carries as well, with the same room for
-  // ecdsa-jcs-2019. 74 KB came when the timeline showed the
-  // brand's event note: its read and the card body clamping
-  // summary and note together. 73 KB came with the same
-  // Downloads rework, whose stylesheet the embed entry
-  // inlines as well.
+  // 75 KB since the P-384 credential path and the per-proof
+  // dispatch, which the embed entry carries as well, with the
+  // same room for ecdsa-jcs-2019. 74 KB came when the
+  // timeline showed the brand's event note: its read and the
+  // card body clamping summary and note together. 73 KB came
+  // with the same Downloads rework, whose stylesheet the embed
+  // entry inlines as well.
   { file: 'embed.js', maxGzipBytes: 75 * 1024, dir: 'dist-embed' },
 ]
 

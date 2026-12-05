@@ -4,19 +4,26 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Cryptosuite dispatch coverage for src/crypto/dispatch.ts.
- * The concern here is routing: a proof reaches the right
- * verifier by its `cryptosuite`, the issuer key resolver
+ * The concern here is routing: each proof reaches the right
+ * verifier by its own `cryptosuite`, the issuer key resolver
  * is invoked with the verificationMethod, a single proof
  * object and a one-entry proof array are handled alike,
- * and unknown or absent proofs are reported rather than
- * silently passed. The suite-specific crypto is covered by
+ * a proof in an unknown suite is listed as not checked and
+ * a document without proofs is reported as such.
+ * And the verdict: every known proof verifies, and a page
+ * that pins a party's keys needs a verified proof under one
+ * of them. The suite-specific crypto is covered by
  * ecdsa-sd.spec.ts and verify.spec.ts.
  */
 
-import { describe, expect, it, beforeAll, afterEach, vi } from 'vitest';
+import {
+  describe, expect, it, beforeAll, beforeEach, afterEach, vi
+} from 'vitest';
 import {
   verifyDpp, dppIsAuthentic, verifySnapshotAnySuite,
 } from '../src/crypto/dispatch';
+import { pinGatesOk } from '../src/actions';
+import { config } from '../src/config';
 import {
   keyDocumentError, forgetKeyDocuments, type ResolvedMultikey
 } from '../src/crypto/did-web';
@@ -26,7 +33,22 @@ import {
 } from './helpers/sd-signer';
 
 const ISSUER_MULTIBASE = 'zDnaeSampleIssuerP256Key';
+const PLATFORM_MULTIBASE = 'z82LSamplePlatformP384Key';
+const ISSUER_METHOD = 'https://ex.dpp/issuer#key-1';
 const PLATFORM_METHOD = 'https://ex.dpp/platform#key-1';
+
+// A proof in a suite this build does not ship, as a later
+// post-quantum proof beside ours would read.
+const FOREIGN_PROOF = {
+  type: 'DataIntegrityProof',
+  cryptosuite: 'future-suite-2030',
+  verificationMethod: 'https://ex.dpp/platform#key-9',
+  proofValue: 'z1',
+};
+const FOREIGN_UNCHECKED = {
+  cryptosuite: 'future-suite-2030',
+  verificationMethod: 'https://ex.dpp/platform#key-9',
+};
 
 // The issuer signs on P-256, the platform on P-384: the two
 // curves a credential carries while keys move between them.
@@ -40,6 +62,13 @@ beforeAll(async () => {
   });
 });
 
+// Each party's method resolves to its own key.
+function resolveBoth(method: string): Promise<ResolvedMultikey> {
+  return Promise.resolve(method === PLATFORM_METHOD
+    ? { multibase: PLATFORM_MULTIBASE, bytes: platform.issuer.multikey }
+    : { multibase: ISSUER_MULTIBASE, bytes: signer.issuer.multikey });
+}
+
 // A credential as the publisher issues it, the issuer's proof
 // and the platform's over one view, plus any extra proofs.
 async function credential(
@@ -50,6 +79,10 @@ async function credential(
     await platform.makeDerived(['recycled']),
   );
   return { ...doc, proof: [...(doc.proof as unknown[]), ...extra] };
+}
+
+function proofsOf(doc: Record<string, unknown>): Record<string, unknown>[] {
+  return doc.proof as Record<string, unknown>[];
 }
 
 afterEach(() => {
@@ -414,6 +447,200 @@ describe('verifyDpp: a key document with no key for the method', () => {
 
     expect(dppIsAuthentic(v)).toBe(false);
     expect(calls).toEqual([false]);
+  });
+});
+
+// The verdict: every proof in a suite this build ships
+// verifies, and there is at least one. A reader without pins
+// takes a lone verified proof, as a passport from another
+// platform may carry one.
+describe('verifyDpp: the verdict', () => {
+  it('passes a credential both parties signed', async () => {
+    const v = await verifyDpp(await credential(), {
+      resolveIssuerKey: resolveBoth,
+    });
+    expect(dppIsAuthentic(v)).toBe(true);
+  });
+
+  it('passes a lone proof where no page pins a party', async () => {
+    const doc = credentialOf(await signer.makeDerived(['recycled']));
+    const r = await verifySnapshotAnySuite(doc, {
+      resolveIssuerKey: resolveBoth,
+    });
+    expect(r.verdict).toBe('authentic');
+    expect(pinGatesOk(r.entries)).toEqual({ pinOk: true, issuerPinOk: true });
+  });
+
+  it('fails while a third proof does not verify', async () => {
+    const broken = await signer.makeDerived(['recycled'], 'base-sig');
+    const doc = await credential(broken.proof as Record<string, unknown>);
+    const v = await verifyDpp(doc, { resolveIssuerKey: resolveBoth });
+    expect(dppIsAuthentic(v)).toBe(false);
+  });
+
+  it('carries the verdict onto the flat result', async () => {
+    const r = await verifySnapshotAnySuite(await credential(), {
+      resolveIssuerKey: resolveBoth,
+    });
+    expect(r.verdict).toBe('authentic');
+    expect(r.verifiedAuthorityCount).toBe(2);
+  });
+});
+
+// A Transpareo page pins both parties' keys, and each party
+// it pins needs a verified proof under its pinned key. Its
+// gates (pinGatesOk) read the pins off the element config.
+describe('verifyDpp: the parties a page pins', () => {
+  const mutableConfig = config as {
+    pinnedPlatformKeys?: ReadonlyArray<string>
+    pinnedIssuerKeys?: ReadonlyArray<string>
+  };
+  let pins: { pinnedPlatformKeys: string[]; pinnedIssuerKeys: string[] };
+
+  beforeEach(() => {
+    pins = {
+      pinnedPlatformKeys: [encodeMultibaseBase58(platform.issuer.multikey)],
+      pinnedIssuerKeys: [encodeMultibaseBase58(signer.issuer.multikey)],
+    };
+    Object.assign(mutableConfig, pins);
+  });
+
+  afterEach(() => {
+    delete mutableConfig.pinnedPlatformKeys;
+    delete mutableConfig.pinnedIssuerKeys;
+  });
+
+  // The proof verdict and the pin gates, as the page judges a
+  // version.
+  async function onPinnedPage(doc: Record<string, unknown>) {
+    const r = await verifySnapshotAnySuite(doc, {
+      ...pins, resolveIssuerKey: resolveBoth,
+    });
+    return { verdict: r.verdict, gates: pinGatesOk(r.entries) };
+  }
+
+  const proofs = async (...pick: number[]) => {
+    const doc = await credential(FOREIGN_PROOF);
+    return { ...doc, proof: pick.map((i) => proofsOf(doc)[i]) };
+  };
+
+  it('passes both parties under their pins', async () => {
+    expect(await onPinnedPage(await credential())).toEqual({
+      verdict: 'authentic', gates: { pinOk: true, issuerPinOk: true },
+    });
+  });
+
+  it('keeps both gates with an unknown proof added', async () => {
+    expect(await onPinnedPage(await credential(FOREIGN_PROOF))).toEqual({
+      verdict: 'authentic', gates: { pinOk: true, issuerPinOk: true },
+    });
+  });
+
+  it('fails a credential stripped of the platform proof', async () => {
+    const page = await onPinnedPage(await proofs(0));
+    expect(page.gates).toEqual({ pinOk: false, issuerPinOk: true });
+  });
+
+  it('fails a credential stripped of the issuer proof', async () => {
+    const page = await onPinnedPage(await proofs(1));
+    expect(page.gates).toEqual({ pinOk: true, issuerPinOk: false });
+  });
+
+  it('takes no unknown proof in place of the platform', async () => {
+    const page = await onPinnedPage(await proofs(0, 2));
+    expect(page.gates).toEqual({ pinOk: false, issuerPinOk: true });
+  });
+
+  it('fails a platform proof under a key the page does not pin',
+    async () => {
+      // The key the platform's own document serves verifies the
+      // proof; the page vouches only for its pins.
+      const stranger = await generateKey('P-384');
+      pins.pinnedPlatformKeys = [encodeMultibaseBase58(stranger.multikey)];
+      Object.assign(mutableConfig, pins);
+      const page = await onPinnedPage(await credential());
+      expect(page.verdict).toBe('authentic');
+      expect(page.gates).toEqual({ pinOk: false, issuerPinOk: true });
+    });
+});
+
+// A later suite, a post-quantum proof beside ours, must not
+// turn a deployed reader red; nor may it stand in for ours.
+describe('verifyDpp: a proof in an unknown suite', () => {
+  it('lists it as not checked and changes nothing', async () => {
+    const v = await verifyDpp(await credential(FOREIGN_PROOF), {
+      resolveIssuerKey: resolveBoth,
+    });
+    expect(dppIsAuthentic(v)).toBe(true);
+    expect(v.unchecked).toEqual([FOREIGN_UNCHECKED]);
+    if (v.cryptosuite !== 'ecdsa-sd-2023') {
+      throw new Error('expected ecdsa-sd routing');
+    }
+    expect(v.results).toHaveLength(2);
+  });
+
+  it('reads past it when it comes first', async () => {
+    const doc = await credential();
+    const proof = [FOREIGN_PROOF, ...proofsOf(doc)];
+    const v = await verifyDpp({ ...doc, proof }, {
+      resolveIssuerKey: resolveBoth,
+    });
+    expect(v.cryptosuite).toBe('ecdsa-sd-2023');
+    expect(dppIsAuthentic(v)).toBe(true);
+  });
+
+  it('cannot stand in for both parties', async () => {
+    const doc = await credential();
+    const v = await verifyDpp({ ...doc, proof: [FOREIGN_PROOF] }, {
+      resolveIssuerKey: resolveBoth,
+    });
+    expect(v.cryptosuite).toBe('unknown');
+    expect(dppIsAuthentic(v)).toBe(false);
+    expect(v.unchecked).toEqual([FOREIGN_UNCHECKED]);
+  });
+
+  it('names it on the flat result', async () => {
+    const r = await verifySnapshotAnySuite(await credential(FOREIGN_PROOF), {
+      resolveIssuerKey: resolveBoth,
+    });
+    expect(r.verdict).toBe('authentic');
+    expect(r.totalEntryCount).toBe(2);
+    expect(r.unchecked).toEqual([FOREIGN_UNCHECKED]);
+  });
+
+  it('leaves it out of an eddsa-jcs proof set', async () => {
+    // The malformed proofValue keeps the entry offline.
+    const doc = {
+      '@context': ['https://transpareo.com/dpp/v1'],
+      proof: [{
+        type: 'DataIntegrityProof',
+        cryptosuite: 'eddsa-jcs-2022',
+        verificationMethod: 'did:web:example.com#key-1',
+        proofValue: 'z!!!',
+      }, FOREIGN_PROOF],
+    };
+    const v = await verifyDpp(doc);
+    if (v.cryptosuite !== 'eddsa-jcs-2022') {
+      throw new Error('expected eddsa-jcs routing');
+    }
+    expect(v.result.totalEntryCount).toBe(1);
+    expect(v.unchecked).toEqual([FOREIGN_UNCHECKED]);
+  });
+
+  // A suite this build ships is judged wherever it appears:
+  // an eddsa-jcs proof inside a credential fails it.
+  it('fails an eddsa-jcs proof beside the ecdsa-sd proofs', async () => {
+    const eddsa = {
+      type: 'DataIntegrityProof',
+      cryptosuite: 'eddsa-jcs-2022',
+      verificationMethod: ISSUER_METHOD,
+      proofValue: 'z1',
+    };
+    const v = await verifyDpp(await credential(eddsa), {
+      resolveIssuerKey: resolveBoth,
+    });
+    expect(dppIsAuthentic(v)).toBe(false);
+    expect(v.unchecked).toEqual([]);
   });
 });
 

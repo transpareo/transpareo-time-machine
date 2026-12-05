@@ -3,19 +3,23 @@
  * Copyright (C) 2026 Transpareo AG
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
- * Cryptosuite dispatch for a DPP proof. A Data Integrity
- * proof names its `cryptosuite`, so one verifier can carry
- * several suites and pick the path per document:
+ * Cryptosuite dispatch for a DPP proof set. Each Data
+ * Integrity proof names its `cryptosuite` and is judged by
+ * its own:
  *   - eddsa-jcs-2022  -> the whole-document Ed25519 proof
  *     set (multi-authority), unchanged;
  *   - ecdsa-sd-2023   -> the selective-disclosure path on
  *     P-256 and P-384, verifying every derived proof the
  *     snapshot carries (issuer + platform counter-signature)
  *     against the key each one's verificationMethod resolves
- *     to.
+ *     to;
+ *   - any other suite -> listed as not checked and left out
+ *     of the verdict, so a later proof beside ours (a
+ *     post-quantum one) leaves a deployed reader's verdict
+ *     as it was.
  * A DPP viewer should verify any proof it is handed, ours
  * or a third party's, and dispatch also eases migration
- * while both suites are in the wild.
+ * while several suites are in the wild.
  */
 
 import {
@@ -57,7 +61,14 @@ export interface EcdsaProofResult {
   readonly result: DerivedVerifyResult
 }
 
-export type DppVerification =
+// A proof in a suite this build does not verify, named so a
+// reader can see it was not checked.
+export interface UncheckedProof {
+  readonly cryptosuite: string
+  readonly verificationMethod: string
+}
+
+export type DppVerification = (
   | {
       readonly cryptosuite: typeof EDDSA_JCS_2022
       readonly result: VerificationResult
@@ -70,41 +81,69 @@ export type DppVerification =
       readonly cryptosuite: 'unknown'
       readonly reason: string
 
-      // The suite name the proof declared, when it declared
-      // one; absent for a document with no proof at all.
+      // The suite name the first proof declared, when there
+      // is one; absent for a document with no proof at all.
       readonly suite?: string
     }
+) & {
+  // The proofs in a suite this build does not verify. They
+  // count neither for nor against the document.
+  readonly unchecked: ReadonlyArray<UncheckedProof>
+}
 
 export interface DispatchOptions {
   readonly verifyOptions?: VerifyOptions
   readonly resolveIssuerKey?: IssuerKeyResolver
 }
 
+// The suites a snapshot's proofs are judged under.
+const KNOWN_SUITES: ReadonlyArray<unknown> = [EDDSA_JCS_2022, ECDSA_SD_2023]
+
 export async function verifyDpp(
   document: Record<string, unknown>,
   opts: DispatchOptions = {},
 ): Promise<DppVerification> {
-  const proof = firstProof(document)
-  if (!proof) {
-    return { cryptosuite: 'unknown', reason: 'document has no proof' }
-  }
-  const cryptosuite = proof.cryptosuite
+  const proofs = proofList(document.proof)
+  const known = proofs.filter((p) => KNOWN_SUITES.includes(p.cryptosuite))
+  if (known.length === 0) return unsupported(proofs)
+  const unchecked = proofs.filter((p) => !known.includes(p)).map(uncheckedOf)
 
-  if (cryptosuite === EDDSA_JCS_2022) {
-    const result = await verifySnapshot(
-      document as ProofCarrier, opts.verifyOptions,
-    )
-    return { cryptosuite: EDDSA_JCS_2022, result }
-  }
-
-  if (cryptosuite === ECDSA_SD_2023) {
-    return verifyEcdsaSd(document, opts)
+  // One ecdsa-sd proof makes the document a credential, and
+  // every known proof is then judged as one, so a proof in
+  // the other known suite fails there.
+  if (known.some((p) => p.cryptosuite === ECDSA_SD_2023)) {
+    const results = await verifyEcdsaSd(document, known, opts)
+    return { cryptosuite: ECDSA_SD_2023, results, unchecked }
   }
 
+  // The proof set hashes the document without its `proof`, so
+  // leaving the unchecked proofs out changes no hashed byte.
+  const judged: Record<string, unknown> = { ...document, proof: known }
+  const result = await verifySnapshot(
+    judged as ProofCarrier, opts.verifyOptions,
+  )
+  return { cryptosuite: EDDSA_JCS_2022, result, unchecked }
+}
+
+// A document with no proof this build can judge: none at all,
+// or none in a suite it ships, named after the first proof.
+function unsupported(
+  proofs: ReadonlyArray<Record<string, unknown>>
+): DppVerification {
+  const unchecked = proofs.map(uncheckedOf)
+  if (proofs.length === 0) {
+    const reason = 'document has no proof'
+    return { cryptosuite: 'unknown', reason, unchecked }
+  }
+  const suite = String(proofs[0].cryptosuite)
+  const reason = `unsupported cryptosuite ${suite}`
+  return { cryptosuite: 'unknown', reason, suite, unchecked }
+}
+
+function uncheckedOf(proof: Record<string, unknown>): UncheckedProof {
   return {
-    cryptosuite: 'unknown',
-    reason: `unsupported cryptosuite ${String(cryptosuite)}`,
-    suite: String(cryptosuite),
+    cryptosuite: String(proof.cryptosuite),
+    verificationMethod: textOf(proof.verificationMethod)
   }
 }
 
@@ -115,8 +154,14 @@ export interface SnapshotVerifyOptions extends VerifyOptions {
   readonly resolveIssuerKey?: IssuerKeyResolver
 }
 
-// Verify a snapshot under whichever cryptosuite its proof
-// declares, and answer in the single VerificationResult
+// The flat result plus the proofs no suite here checked, so
+// a surface can list them beside the judged entries.
+export interface SnapshotVerification extends VerificationResult {
+  readonly unchecked?: ReadonlyArray<UncheckedProof>
+}
+
+// Verify a snapshot under whichever cryptosuites its proofs
+// declare, and answer in the single VerificationResult
 // shape both verification surfaces read: the SPA's
 // verification chip and proof modal, and the standalone
 // <dpp-verifier> widget. Each keeps its own pin sets (the
@@ -127,16 +172,17 @@ export interface SnapshotVerifyOptions extends VerifyOptions {
 export async function verifySnapshotAnySuite(
   document: Record<string, unknown>,
   opts: SnapshotVerifyOptions = {},
-): Promise<VerificationResult> {
+): Promise<SnapshotVerification> {
   const v = await verifyDpp(document, {
     verifyOptions: opts,
     resolveIssuerKey: opts.resolveIssuerKey,
   })
+  const { unchecked } = v
   if (v.cryptosuite === EDDSA_JCS_2022) {
-    return { ...v.result, cryptosuite: v.cryptosuite }
+    return { ...v.result, cryptosuite: v.cryptosuite, unchecked }
   }
   if (v.cryptosuite === ECDSA_SD_2023) {
-    return ecdsaVerificationResult(v.results, opts)
+    return { ...ecdsaVerificationResult(v.results, opts), unchecked }
   }
   return {
     entries: [],
@@ -146,6 +192,7 @@ export async function verifySnapshotAnySuite(
     verifiedEntryCount: 0,
     mode: opts.mode ?? 'default',
     unsupportedSuite: v.suite,
+    unchecked,
   }
 }
 
@@ -160,9 +207,13 @@ export async function verifySnapshotAnySuite(
 // verify.ts: the key an unverified entry resolved to says
 // nothing about who signed the snapshot.
 //
-// The caller's mode rides along: authenticity here is always
-// all-proofs-must-verify, but a surface that asked for strict
-// reads the mode back when it words a failure.
+// The verdict: every proof in a suite this build ships
+// verifies, and there is at least one. Each party a page
+// vouches for by a pin needs a verified proof under its
+// pinned key, which the page's pin gates require
+// (pinGatesOk in actions.ts); a reader without pins takes a
+// lone verified proof as it comes. The caller's mode rides
+// along for a surface that words a failure by it.
 export function ecdsaVerificationResult(
   results: ReadonlyArray<EcdsaProofResult>,
   opts: VerifyOptions,
@@ -195,7 +246,8 @@ export function ecdsaVerificationResult(
     verifiedEntryCount++
   }
 
-  const authentic = dppIsAuthentic({ cryptosuite: ECDSA_SD_2023, results })
+  const authentic = entries.length > 0
+    && verifiedEntryCount === entries.length
   return {
     entries,
     verdict: authentic ? 'authentic' : 'unauthenticated',
@@ -213,33 +265,31 @@ export function ecdsaVerificationResult(
 export function dppIsAuthentic(v: DppVerification): boolean {
   if (v.cryptosuite === EDDSA_JCS_2022) return v.result.verdict === 'authentic'
   if (v.cryptosuite === ECDSA_SD_2023) {
-    return v.results.length > 0 && v.results.every((r) => r.result.verified)
+    return ecdsaVerificationResult(v.results, {}).verdict === 'authentic'
   }
   return false
 }
 
-// Verify every ecdsa-sd derived proof the snapshot carries.
-// A snapshot is signed twice (issuer + platform counter-
+// Verify each ecdsa-sd derived proof among the known ones. A
+// snapshot is signed twice (issuer + platform counter-
 // signature) and a derived view keeps both proofs; each
 // verifies under one of the page's P-256 or P-384 pins, else
 // against the key its own verificationMethod resolves to.
 // Mirrors the eddsa-jcs proof-set loop in verify.ts.
 async function verifyEcdsaSd(
   document: Record<string, unknown>,
+  proofs: ReadonlyArray<Record<string, unknown>>,
   opts: DispatchOptions
-): Promise<DppVerification> {
+): Promise<EcdsaProofResult[]> {
   const resolve = opts.resolveIssuerKey ?? resolveIssuerEcdsaKey
   const { pinnedPlatformKeys = [], pinnedIssuerKeys = [] } =
     opts.verifyOptions ?? {}
   const pins = pinnedMultikeys(
     [...pinnedPlatformKeys, ...pinnedIssuerKeys], ...ECDSA_SD_CURVES
   )
-  const results = await Promise.all(
-    ecdsaProofs(document.proof).map(
-      (proof) => verifyOneProof(document, proof, resolve, pins),
-    ),
-  )
-  return { cryptosuite: ECDSA_SD_2023, results }
+  return Promise.all(proofs.map(
+    (proof) => verifyOneProof(document, proof, resolve, pins),
+  ))
 }
 
 async function verifyOneProof(
@@ -248,10 +298,8 @@ async function verifyOneProof(
   resolve: IssuerKeyResolver,
   pins: ReadonlyArray<ResolvedMultikey>
 ): Promise<EcdsaProofResult> {
-  const method = typeof proof.verificationMethod === 'string'
-    ? proof.verificationMethod : ''
-  const proofValue = typeof proof.proofValue === 'string'
-    ? proof.proofValue : ''
+  const method = textOf(proof.verificationMethod)
+  const proofValue = textOf(proof.proofValue)
   const named = { verificationMethod: method, proofValue }
   if (!method) {
     return { ...named, result: failResult('proof has no verificationMethod') }
@@ -349,10 +397,10 @@ async function refetchedKey(
   return fresh
 }
 
-// The ecdsa-sd proofs to verify: the whole `proof` array (a
-// two-proof snapshot carries issuer + platform), or the lone
-// object form.
-function ecdsaProofs(
+// The proofs a document carries: the whole `proof` array (a
+// snapshot carries the issuer's and the platform's), or the
+// lone object form.
+function proofList(
   proof: unknown,
 ): ReadonlyArray<Record<string, unknown>> {
   if (Array.isArray(proof)) return proof.filter(isObject)
@@ -373,19 +421,8 @@ function failResult(reason: string): DerivedVerifyResult {
   return { verified: false, reason, mandatoryCount: 0, nonMandatoryCount: 0 }
 }
 
-// The proof to dispatch on: a single proof block, or the
-// first entry of a proof set (the eddsa-jcs snapshots
-// carry an array; a Data Integrity derived proof is one
-// object).
-function firstProof(
-  document: Record<string, unknown>,
-): Record<string, unknown> | undefined {
-  const proof = document.proof
-  if (Array.isArray(proof)) {
-    const first = proof[0]
-    return isObject(first) ? first : undefined
-  }
-  return isObject(proof) ? proof : undefined
+function textOf(value: unknown): string {
+  return typeof value === 'string' ? value : ''
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
