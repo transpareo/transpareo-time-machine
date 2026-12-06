@@ -404,7 +404,7 @@ describe('dpp-verifier: lone snapshot input', () => {
   it('routes an unsupported proof format to the notice', async () => {
     // Signed, but in a suite this build does not ship: the
     // notice names the format instead of a red card reading
-    // "Only 0 of 0 entries verified".
+    // "Entries verified: only 0 of 0".
     const alien = {
       version: 1,
       publishedAt: '2026-05-01T12:00:00Z',

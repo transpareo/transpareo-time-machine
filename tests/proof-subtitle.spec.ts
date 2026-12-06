@@ -4,24 +4,26 @@
  * Copyright (C) 2026 Transpareo AG
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
- * The version-checks subtitle picks between
- * three sentences: the pending notice, the generic
- * "verified against N keys" count, and the two-authorities
- * wording that names the issuer and the platform. The
- * naming variant must fire only for exactly one issuer key
- * plus one platform key (the ecdsa-sd two-proof shape); a
- * multi-alias eddsa proof set keeps the count sentence,
- * whose per-owner possessives would otherwise misstate the
- * key count.
+ * The count sentences of the proof modal. The version-checks
+ * subtitle picks between three: the pending notice, the
+ * plain key count, and the two-authorities wording that
+ * counts the issuer's keys and the platform's apart and names
+ * both. The naming wording fires when the keys split into
+ * exactly one issuer group and one platform group, aliases
+ * folded into their group; anything else keeps the plain
+ * count. Every count reads one wording for one and for many,
+ * in the subtitle as in the headline, the version line and
+ * the verify-all button.
  */
 
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import * as host from '../src/host';
+import { versionStates } from '../src/state';
 import {
-  buildChecksSubtitle, buildChainSection,
+  buildChecksSubtitle, buildChainSection, proofModalOpen,
 } from '../src/components/dpp-verification-modal';
 import type { DppSnapshot } from '../src/types';
-import type { VersionState } from '../src/archive';
+import type { DppManifest, VersionState } from '../src/archive';
 import type { ProofEntryResult } from '../src/crypto/verify';
 
 const ISSUER = 'Volturra Energia';
@@ -77,8 +79,8 @@ describe('buildChecksSubtitle', () => {
       entry(PLAT_URL, 'zPlatform'),
     ]);
     expect(buildChecksSubtitle(4, state).textContent).toBe(
-      'Version v4 verified against 2 keys in your browser, '
-      + '1 from the issuer (Volturra Energia) and 1 from Transpareo.',
+      'Version v4 verified in your browser. '
+      + 'Keys of the issuer (Volturra Energia): 1. Keys of Transpareo: 1.',
     );
   });
 
@@ -91,15 +93,15 @@ describe('buildChecksSubtitle', () => {
       entry(PLAT_URL, 'zPlat'),
     ]);
     expect(buildChecksSubtitle(6, state).textContent).toBe(
-      'Version v6 verified against 5 keys in your browser, '
-      + '3 from the issuer (Volturra Energia) and 2 from Transpareo.',
+      'Version v6 verified in your browser. '
+      + 'Keys of the issuer (Volturra Energia): 3. Keys of Transpareo: 2.',
     );
   });
 
-  it('uses the singular sentence for one key', () => {
+  it('words one key with the sentence many keys take', () => {
     const state = verified([entry(ISS_URL, 'zIss')]);
     expect(buildChecksSubtitle(1, state).textContent).
-      toBe('Version v1 verified against 1 key in your browser.');
+      toBe('Version v1 verified in your browser. Keys: 1');
   });
 
   it('falls back to the plain count without a platform group', () => {
@@ -111,13 +113,13 @@ describe('buildChecksSubtitle', () => {
       entry(`${ISS_URL}#did-web`, 'zIssB'),
     ]);
     expect(buildChecksSubtitle(2, state).textContent).
-      toBe('Version v2 verified against 2 keys in your browser.');
+      toBe('Version v2 verified in your browser. Keys: 2');
   });
 
   it('keeps the same sentence on a failed verdict', () => {
-    // "verified against" reads as "checked against": the
-    // subtitle describes the check that ran, the rows below
-    // carry the per-authority verdicts.
+    // "verified" reads as "checked": the subtitle describes
+    // the check that ran, the rows below carry the
+    // per-authority verdicts.
     const state = {
       status: 'failed',
       result: {
@@ -127,8 +129,8 @@ describe('buildChecksSubtitle', () => {
       reason: 'signature mismatch',
     } as unknown as VersionState;
     expect(buildChecksSubtitle(4, state).textContent).toBe(
-      'Version v4 verified against 2 keys in your browser, '
-      + '1 from the issuer (Volturra Energia) and 1 from Transpareo.',
+      'Version v4 verified in your browser. '
+      + 'Keys of the issuer (Volturra Energia): 1. Keys of Transpareo: 1.',
     );
   });
 });
@@ -165,5 +167,63 @@ describe('buildChainSection', () => {
     expect(names(section)).toEqual([]);
     expect(section.textContent).
       toBe('Verifying snapshot proofs in your browser...');
+  });
+});
+
+describe('the proof summary', () => {
+  // One version more than the modal checks on opening, so it
+  // shows the verify-all button and starts no checks.
+  const VERSIONS = 21;
+
+  beforeEach(() => {
+    host.currentVersion.set(VERSIONS);
+    host.snapshots.set({
+      [VERSIONS]: {
+        issuer: { name: ISSUER },
+        platform: { name: PLATFORM }
+      } as unknown as DppSnapshot
+    });
+    host.manifest.set({
+      code: 'demo-2026-t001',
+      currentVersion: VERSIONS,
+      versions: Array.from({ length: VERSIONS }, (_, i) => ({ number: i + 1 }))
+    } as unknown as DppManifest);
+  });
+
+  afterEach(() => {
+    proofModalOpen.set(false);
+    document.body.replaceChildren();
+    host.manifest.set(null);
+    versionStates.set({});
+  });
+
+  // Opens the modal with the given versions verified.
+  function open(numbers: number[]): HTMLElement {
+    const state = verified([entry(ISS_URL, 'zIss')]);
+    versionStates.set(Object.fromEntries(numbers.map((n) => [n, state])));
+    const modal = document.createElement('dpp-verification-modal');
+    document.body.appendChild(modal);
+    proofModalOpen.set(true);
+    return modal;
+  }
+
+  const text = (modal: HTMLElement, selector: string): string | undefined =>
+    modal.querySelector(selector)?.textContent?.trim();
+
+  it('heads one verified version with the count label', () => {
+    expect(text(open([21]), '.proof-status')).toBe('Verified versions: 1');
+  });
+
+  it('heads several verified versions with the same label', () => {
+    expect(text(open([20, 21]), '.proof-status')).
+      toBe('Verified versions: 2');
+  });
+
+  it('counts the signed versions in the line and the button', () => {
+    const modal = open([21]);
+    expect(text(modal, '.proof-summary .proof-meta')).
+      toBe('Signed version 21 of 21');
+    expect(text(modal, '.proof-verify-all')).
+      toBe('Verify all versions (21)');
   });
 });

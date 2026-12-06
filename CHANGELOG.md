@@ -47,6 +47,15 @@ and this project adheres to
   array, stays in the raw record; the document's
   signature covers it. The seeded feeds are written in the
   new shape.
+- Labels that carry a count read one wording for every
+  number, in all 40 languages: the proof modal's headline
+  (`Verified versions: 3`), its version line
+  (`Signed version 3 of 5`), the key count under the
+  version checks, the verify-all button
+  (`Verify all versions (24)`) and the verifier's partial
+  verdict set the number where no word agrees with it. The
+  catalogs drop `cryptoProof.snapshotsVerifiedPlural` and
+  `cryptoProof.versionsCheck.summary.one`.
 
 ## [2.30.0] - 2026-11-15
 

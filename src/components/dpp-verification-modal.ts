@@ -109,7 +109,7 @@ class DppVerificationModal extends LightElement {
     // When the modal opens, kick off the per-version
     // verification for the rest of the chain, but only
     // if the version count is small enough to be free.
-    // Larger DPPs show a "Verify all N versions" button
+    // Larger DPPs show a "Verify all versions (N)" button
     // in the version checks so the user can opt in.
     this.effect(() => {
       if (!proofModalOpen()) return
@@ -308,10 +308,7 @@ function buildSummaryStatus(
     orbColor = 'verified'
     iconName = 'ok'
   } else {
-    const key = verified === 1
-      ? 'cryptoProof.snapshotsVerified'
-      : 'cryptoProof.snapshotsVerifiedPlural'
-    text = t(i18n.labels, key, { count: verified })
+    text = t(i18n.labels, 'cryptoProof.snapshotsVerified', { count: verified })
     if (verified > 0) {
       orbColor = 'verified'
       iconName = 'ok'
@@ -723,7 +720,7 @@ function orderForKind(kind: AuthorityKind): number {
 // One section for the chain: per-authority rows for the
 // active version and the per-version aggregate table. The
 // subtitle under the heading carries the one-line "Version
-// vN verified against K keys in your browser." statement.
+// vN verified in your browser. Keys: K" statement.
 function buildChecksSection(
   manifest: DppManifest,
   states: StatesMap,
@@ -778,7 +775,6 @@ export function buildChecksSubtitle(
       i18n.labels, 'cryptoProof.versionsCheck.summary.twoAuthorities',
       {
         version,
-        count: issuerCount + platformCount,
         issuerCount,
         issuer: activeIssuer().name,
         platformCount,
@@ -788,11 +784,9 @@ export function buildChecksSubtitle(
     return p
   }
 
-  const count = state.result.entries.length
-  const key: LabelKey = count === 1
-    ? 'cryptoProof.versionsCheck.summary.one'
-    : 'cryptoProof.versionsCheck.summary'
-  p.textContent = t(i18n.labels, key, { version, count })
+  p.textContent = t(i18n.labels, 'cryptoProof.versionsCheck.summary', {
+    version, count: state.result.entries.length
+  })
   return p
 }
 

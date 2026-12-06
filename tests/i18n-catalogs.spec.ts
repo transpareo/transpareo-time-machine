@@ -12,6 +12,8 @@
  *   - Placeholder parity: the {name} variables per key match
  *     English, so t()'s substitution never leaves a literal
  *     `{count}` on screen.
+ *   - One wording per count: no key splits into a one and a
+ *     many form.
  *   - Event coverage: every event type the feed can carry
  *     has a pill and a summary line, so a type the
  *     publisher starts emitting cannot reach the card as
@@ -79,6 +81,15 @@ describe('locale catalogs', () => {
         `${file} ${key}`,
       ).toEqual(placeholdersOf(english[key]));
     }
+  });
+
+  // A label with a count reads one wording for every number.
+  // A pair split on one against many follows the English
+  // rule, which Russian, Polish and most catalogs here do not.
+  it.each(files)('%s words each count once', (file) => {
+    const split = Object.keys(load(file))
+      .filter((key) => /(Plural|\.one)$/.test(key));
+    expect(split, `${file} keys split by count`).toEqual([]);
   });
 
   // The timeline reads both keys off the event type it

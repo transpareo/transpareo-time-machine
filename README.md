@@ -1801,10 +1801,8 @@ has no DPP locales to draw on, so it resolves `lang`
 against the set of shipped label bundles instead.
 
 > Label caveats (`byActor` rendering as colon-style in
-> ja/ko/zh/ru/uk/tr; binary pluralisation in
-> `cryptoProof.snapshotsVerified*` not handling Slavic
-> plural classes) are documented in
-> `src/i18n/data/README.md`.
+> ja/ko/zh/ru/uk/tr) and the rule for labels that carry
+> a count are documented in `src/i18n/data/README.md`.
 
 > **Direction.** All 40 bundled locales are
 > left-to-right. The SPA's stylesheets use physical
