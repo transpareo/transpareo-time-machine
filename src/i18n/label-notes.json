@@ -199,5 +199,31 @@
     "cryptoProof.method.https": "The name of the web protocol, written the same in every language.",
     "verifier.placeholder": "An example web address, which stays a valid address only as written.",
     "epcis.glnPrefix": "GLN is the GS1 Global Location Number, which GS1 abbreviates the same in every language and script."
-  }
+  },
+  "fromEnglish": [
+    "gallery.previous",
+    "gallery.next",
+    "rating.veryBad",
+    "rating.bad",
+    "rating.neutral",
+    "rating.good",
+    "rating.veryGood",
+    "verifier.authority",
+    "eventType.rolled_back",
+    "epcis.recordTime",
+    "epcis.disposition",
+    "epcis.bizStep",
+    "epcis.readPoint",
+    "epcis.bizLocation",
+    "status.draft",
+    "status.manufactured",
+    "status.placed_on_market",
+    "status.in_use",
+    "status.repair",
+    "status.refurbished",
+    "status.collected",
+    "status.recycled",
+    "status.end_of_life",
+    "status.suspended"
+  ]
 }

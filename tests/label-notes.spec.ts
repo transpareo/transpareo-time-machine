@@ -6,8 +6,9 @@
  * The notes beside the label catalogs: one English sentence
  * per key saying where the label appears and what it tells
  * the reader, read as context by whoever translates the
- * catalogs, and the keys that stay as written in every
- * language, each with its reason. The app never imports the
+ * catalogs, the keys that stay as written in every language,
+ * each with its reason, and the keys DeepL is asked from the
+ * English in place of the German. The app never imports the
  * file.
  */
 
@@ -25,11 +26,13 @@ type Catalog = Record<string, string>;
 interface LabelNotes {
   notes: Record<string, string>;
   kept: Record<string, string>;
+  fromEnglish: string[];
 }
 
 const english = load<Catalog>('../src/i18n/data/en.json');
 const german = load<Catalog>('../src/i18n/data/de.json');
-const { notes, kept } = load<LabelNotes>('../src/i18n/label-notes.json');
+const { notes, kept, fromEnglish } =
+  load<LabelNotes>('../src/i18n/label-notes.json');
 const keys = Object.keys(english);
 
 describe('label notes', () => {
@@ -39,9 +42,26 @@ describe('label notes', () => {
   });
 
   it('name no key en.json lacks', () => {
-    const gone = [...Object.keys(notes), ...Object.keys(kept)]
-      .filter((key) => !(key in english));
+    const named = [
+      ...Object.keys(notes),
+      ...Object.keys(kept),
+      ...fromEnglish
+    ];
+    const gone = named.filter((key) => !(key in english));
     expect(gone, 'notes for gone keys').toEqual([]);
+  });
+
+  it('ask each key from the English once at most', () => {
+    const twice = fromEnglish
+      .filter((key, index) => fromEnglish.indexOf(key) !== index);
+    expect(twice, 'keys asked from the English twice').toEqual([]);
+  });
+
+  // A kept label goes to no request, so it is asked from
+  // no language.
+  it('ask no kept key from the English', () => {
+    const both = fromEnglish.filter((key) => key in kept);
+    expect(both, 'kept keys asked from the English').toEqual([]);
   });
 
   it('say something for every key they name', () => {

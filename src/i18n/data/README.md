@@ -9,7 +9,10 @@ locales come from DeepL through the backend task
 `time_machine:translate_labels`, which sends each label
 with its note from `../label-notes.json` as context;
 every answer is read and accepted one by one before it
-is written here.
+is written here. A label goes from the German, with the
+platform glossary; the keys listed under `fromEnglish`
+in the notes file, where the English word is the clearer
+one, go from the English, without the glossary.
 
 `labels.ts` lazy-loads each locale through Vite's
 `import.meta.glob`, so only the active locale's bundle
