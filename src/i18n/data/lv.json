@@ -132,7 +132,7 @@
   "cryptoProof.downloadRowAria": "Lejupielādēt versijas {version} parakstīto momentuzņēmumu",
   "cryptoProof.versionsTable.caption": "Spriedumi pa versijām",
   "cryptoProof.versionsCheck.summary": "Versija v{version} pārbaudīta jūsu pārlūkprogrammā. Atslēgas: {count}",
-  "cryptoProof.versionsCheck.summary.twoAuthorities": "Versija v{version} pārbaudīta jūsu pārlūkprogrammā. Izdevēja ({issuer}) atslēgas: {issuerCount}. {platform} atslēgas: {platformCount}.",
+  "cryptoProof.versionsCheck.summary.twoAuthorities": "Versija v{version} pārbaudīta jūsu pārlūkprogrammā. Izdevēja atslēgas ({issuer}): {issuerCount}. Platformas atslēgas ({platform}): {platformCount}.",
   "cryptoProof.chain.note": "Ķēde: katra versija ietver iepriekšējās versijas jaucējkodu, tāpēc atzīme nozīmē, ka saite ar iepriekšējo versiju ir neskarta. v1 nav priekšteča, tāpēc tiek rādīta domuzīme.",
   "product.rating": "Vērtējums",
   "verifier.url": "DPP saite vai manifesta URL",

@@ -132,7 +132,7 @@
   "cryptoProof.downloadRowAria": "Lataa version {version} allekirjoitettu tilannekuva",
   "cryptoProof.versionsTable.caption": "Versiokohtaiset tulokset",
   "cryptoProof.versionsCheck.summary": "Versio v{version} on tarkistettu selaimessasi. Avaimet: {count}",
-  "cryptoProof.versionsCheck.summary.twoAuthorities": "Versio v{version} on tarkistettu selaimessasi. Myöntäjän ({issuer}) avaimet: {issuerCount}. {platform}:n avaimet: {platformCount}.",
+  "cryptoProof.versionsCheck.summary.twoAuthorities": "Versio v{version} on tarkistettu selaimessasi. Myöntäjän avaimet ({issuer}): {issuerCount}. Alustan avaimet ({platform}): {platformCount}.",
   "cryptoProof.chain.note": "Ketju: jokainen versio sisältää edellisen version tiivisteen, joten merkki tässä tarkoittaa, että linkki edelliseen versioon on ehjä. v1:llä ei ole edeltäjää, siksi viiva.",
   "product.rating": "Arvosana",
   "verifier.url": "DPP-linkki tai manifestin URL-osoite",

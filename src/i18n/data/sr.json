@@ -29,7 +29,7 @@
   "cryptoProof.chain.note": "Ланац: свака верзија уграђује хеш претходне верзије, па јешлик овде значи да је веза ка претходној верзији нетакнута. v1 нема претходника, због тога је ту цртица.",
   "cryptoProof.versionOf": "Потписана верзија {current} од {total}",
   "cryptoProof.versionsCheck.summary": "Верзија v{version} проверена у вашем прегледачу. Кључеви: {count}",
-  "cryptoProof.versionsCheck.summary.twoAuthorities": "Верзија v{version} проверена у вашем прегледачу. Кључеви издавача ({issuer}): {issuerCount}. Кључеви {platform}: {platformCount}.",
+  "cryptoProof.versionsCheck.summary.twoAuthorities": "Верзија v{version} проверена у вашем прегледачу. Кључеви издавача ({issuer}): {issuerCount}. Кључеви платформе ({platform}): {platformCount}.",
   "cryptoProof.chainPending": "Провера доказа снимка у вашем прегледачу...",
   "cryptoProof.noProof": "Ова верзија не носи потпис, па провера није могућа.",
   "cryptoProof.method.https": "https",

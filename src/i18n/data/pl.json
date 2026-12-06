@@ -132,7 +132,7 @@
   "cryptoProof.downloadRowAria": "Pobierz podpisaną migawkę dla wersji {version}",
   "cryptoProof.versionsTable.caption": "Werdykty dla wersji",
   "cryptoProof.versionsCheck.summary": "Wersja v{version} zweryfikowana w Państwa przeglądarce. Klucze: {count}",
-  "cryptoProof.versionsCheck.summary.twoAuthorities": "Wersja v{version} zweryfikowana w Państwa przeglądarce. Klucze wystawcy ({issuer}): {issuerCount}. Klucze {platform}: {platformCount}.",
+  "cryptoProof.versionsCheck.summary.twoAuthorities": "Wersja v{version} zweryfikowana w Państwa przeglądarce. Klucze wystawcy ({issuer}): {issuerCount}. Klucze platformy ({platform}): {platformCount}.",
   "cryptoProof.chain.note": "Łańcuch: każda wersja zawiera skrót poprzedniej, więc znacznik tutaj oznacza, że powiązanie z poprzednią wersją jest zachowane. v1 nie ma poprzednika, stąd myślnik.",
   "product.rating": "Ocena",
   "verifier.url": "Link do DPP lub URL manifestu",

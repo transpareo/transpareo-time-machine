@@ -29,7 +29,7 @@
   "cryptoProof.chain.note": "Zinxhiri: çdo version përfshin hash-in e versionit të mëparshëm, kështu që një shenjë tick këtu tregon se lidhja me versionin e mëparshëm është e paprekur. v1 nuk ka pararendës, prandaj shenja e shiritit.",
   "cryptoProof.versionOf": "Versioni i nënshkruar {current} nga {total}",
   "cryptoProof.versionsCheck.summary": "Versioni v{version} verifikuar në shfletuesin tuaj. Çelësa: {count}",
-  "cryptoProof.versionsCheck.summary.twoAuthorities": "Versioni v{version} i verifikuar në shfletuesin tuaj. Çelësat e lëshuesit ({issuer}): {issuerCount}. Çelësat e {platform}: {platformCount}.",
+  "cryptoProof.versionsCheck.summary.twoAuthorities": "Versioni v{version} i verifikuar në shfletuesin tuaj. Çelësat e lëshuesit ({issuer}): {issuerCount}. Çelësat e platformës ({platform}): {platformCount}.",
   "cryptoProof.chainPending": "Verifikimi i provave snapshot në shfletuesin tuaj...",
   "cryptoProof.noProof": "Ky version nuk mban asnjë nënshkrim, ndaj verifikimi nuk është i mundur.",
   "cryptoProof.method.https": "https",

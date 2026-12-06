@@ -29,7 +29,7 @@
   "cryptoProof.chain.note": "Keðja: hver útgáfa innlimar hash fyrri útgáfu, svo haka hér merkir að tengillinn við fyrri útgáfu er óskaddaður. v1 hefur engan forvera, þess vegna er strik.",
   "cryptoProof.versionOf": "Undirrituð útgáfa {current} af {total}",
   "cryptoProof.versionsCheck.summary": "Útgáfa v{version} staðfest í vafranum þínum. Lyklar: {count}",
-  "cryptoProof.versionsCheck.summary.twoAuthorities": "Útgáfa v{version} staðfest í vafranum þínum. Lyklar útgefanda ({issuer}): {issuerCount}. Lyklar {platform}: {platformCount}.",
+  "cryptoProof.versionsCheck.summary.twoAuthorities": "Útgáfa v{version} staðfest í vafranum þínum. Lyklar útgefanda ({issuer}): {issuerCount}. Lyklar vettvangs ({platform}): {platformCount}.",
   "cryptoProof.chainPending": "Staðfesta myndskeytis-sönnanir í vafranum þínum...",
   "cryptoProof.noProof": "Þessi útgáfa ber enga undirskrift svo staðfesting er ekki möguleg.",
   "cryptoProof.method.https": "https",

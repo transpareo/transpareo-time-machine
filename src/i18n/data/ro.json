@@ -132,7 +132,7 @@
   "cryptoProof.downloadRowAria": "Descarcă instantaneul semnat pentru versiunea {version}",
   "cryptoProof.versionsTable.caption": "Verdicte per versiune",
   "cryptoProof.versionsCheck.summary": "Versiunea v{version} verificată în browserul dumneavoastră. Chei: {count}",
-  "cryptoProof.versionsCheck.summary.twoAuthorities": "Versiunea v{version} verificată în browserul dumneavoastră. Cheile emitentului ({issuer}): {issuerCount}. Cheile lui {platform}: {platformCount}.",
+  "cryptoProof.versionsCheck.summary.twoAuthorities": "Versiunea v{version} verificată în browserul dumneavoastră. Cheile emitentului ({issuer}): {issuerCount}. Cheile platformei ({platform}): {platformCount}.",
   "cryptoProof.chain.note": "Lanț: fiecare versiune înglobează hash-ul versiunii anterioare, deci o bifă aici înseamnă că legătura cu versiunea anterioară este intactă. v1 nu are predecesor, de aceea apare linia.",
   "product.rating": "Evaluare",
   "verifier.url": "Linkul DPP sau URL-ul manifestului",

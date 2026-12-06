@@ -132,7 +132,7 @@
   "cryptoProof.downloadRowAria": "Scarica lo snapshot firmato per la versione {version}",
   "cryptoProof.versionsTable.caption": "Verdetti per versione",
   "cryptoProof.versionsCheck.summary": "Versione v{version} verificata nel Suo browser. Chiavi: {count}",
-  "cryptoProof.versionsCheck.summary.twoAuthorities": "Versione v{version} verificata nel Suo browser. Chiavi dell’emittente ({issuer}): {issuerCount}. Chiavi di {platform}: {platformCount}.",
+  "cryptoProof.versionsCheck.summary.twoAuthorities": "Versione v{version} verificata nel Suo browser. Chiavi dell’emittente ({issuer}): {issuerCount}. Chiavi della piattaforma ({platform}): {platformCount}.",
   "cryptoProof.chain.note": "Catena: ogni versione include l'hash della versione precedente, quindi un segno di spunta qui significa che il collegamento alla versione precedente è intatto. v1 non ha predecessore, da qui il trattino.",
   "product.rating": "Valutazione",
   "verifier.url": "Link del DPP o URL del manifesto",

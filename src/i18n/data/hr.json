@@ -132,7 +132,7 @@
   "cryptoProof.downloadRowAria": "Preuzmi potpisani snimak za verziju {version}",
   "cryptoProof.versionsTable.caption": "Presude po verziji",
   "cryptoProof.versionsCheck.summary": "Verzija v{version} potvrđena u vašem pregledniku. Ključevi: {count}",
-  "cryptoProof.versionsCheck.summary.twoAuthorities": "Verzija v{version} potvrđena u vašem pregledniku. Ključevi izdavatelja ({issuer}): {issuerCount}. Ključevi {platform}-a: {platformCount}.",
+  "cryptoProof.versionsCheck.summary.twoAuthorities": "Verzija v{version} potvrđena u vašem pregledniku. Ključevi izdavatelja ({issuer}): {issuerCount}. Ključevi platforme ({platform}): {platformCount}.",
   "cryptoProof.chain.note": "Lanac: svaka verzija sadrži sažetak prethodne, pa kvačica znači da je poveznica s prethodnom verzijom očuvana. v1 nema prethodnika, otuda crta.",
   "product.rating": "Ocjena",
   "verifier.url": "Poveznica DPP-a ili URL manifesta",

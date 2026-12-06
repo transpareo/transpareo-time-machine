@@ -132,7 +132,7 @@
   "cryptoProof.downloadRowAria": "{version} sürümü için imzalı anlık görüntüyü indir",
   "cryptoProof.versionsTable.caption": "Sürüm bazlı kararlar",
   "cryptoProof.versionsCheck.summary": "Tarayıcınızda v{version} sürümü doğrulandı. Anahtarlar: {count}",
-  "cryptoProof.versionsCheck.summary.twoAuthorities": "Sürüm v{version}, tarayıcınızda doğrulanmıştır. Düzenleyen tarafın anahtarları ({issuer}): {issuerCount}. {platform}'in anahtarları: {platformCount}.",
+  "cryptoProof.versionsCheck.summary.twoAuthorities": "Sürüm v{version}, tarayıcınızda doğrulanmıştır. Düzenleyen tarafın anahtarları ({issuer}): {issuerCount}. Platformun anahtarları ({platform}): {platformCount}.",
   "cryptoProof.chain.note": "Zincir: her sürüm bir önceki sürümün hash'ini içerir; dolayısıyla buradaki onay önceki sürüme bağlantının bozulmadığını gösterir. v1'in öncülü yoktur, bu nedenle çizgi gösterilir.",
   "product.rating": "Değerlendirme",
   "verifier.url": "DPP bağlantısı veya manifest URL’si",

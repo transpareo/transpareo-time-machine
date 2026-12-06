@@ -132,7 +132,7 @@
   "cryptoProof.downloadRowAria": "संस्करण {version} के लिए हस्ताक्षरित स्नैपशॉट डाउनलोड करें",
   "cryptoProof.versionsTable.caption": "संस्करणवार निर्णय",
   "cryptoProof.versionsCheck.summary": "आपके ब्राउज़र में संस्करण v{version} सत्यापित। कुंजी: {count}",
-  "cryptoProof.versionsCheck.summary.twoAuthorities": "संस्करण v{version} आपके ब्राउज़र में सत्यापित। जारीकर्ता की कुंजियाँ ({issuer}): {issuerCount}. {platform} की कुंजियाँ: {platformCount}.",
+  "cryptoProof.versionsCheck.summary.twoAuthorities": "आपके ब्राउज़र में संस्करण v{version} सत्यापित। जारीकर्ता की कुंजियाँ ({issuer}): {issuerCount}। प्लेटफ़ॉर्म की कुंजियाँ ({platform}): {platformCount}।",
   "cryptoProof.chain.note": "श्रृंखला: प्रत्येक संस्करण पिछले संस्करण के हैश को समाहित करता है, इसलिए यहाँ का चिह्न दर्शाता है कि पिछले संस्करण से कड़ी अक्षुण्ण है। v1 का कोई पूर्ववर्ती नहीं है, इसलिए डैश है।",
   "product.rating": "रेटिंग",
   "verifier.url": "DPP लिंक या मेनिफ़ेस्ट URL",

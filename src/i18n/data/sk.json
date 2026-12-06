@@ -132,7 +132,7 @@
   "cryptoProof.downloadRowAria": "Stiahnuť podpísaný snímok verzie {version}",
   "cryptoProof.versionsTable.caption": "Verdikty podľa verzií",
   "cryptoProof.versionsCheck.summary": "Verzia v{version} overená vo vašom prehliadači. Kľúče: {count}",
-  "cryptoProof.versionsCheck.summary.twoAuthorities": "Verzia v{version} overená vo vašom prehliadači. Kľúče vystaviteľa ({issuer}): {issuerCount}. Kľúče {platform}: {platformCount}.",
+  "cryptoProof.versionsCheck.summary.twoAuthorities": "Verzia v{version} overená vo vašom prehliadači. Kľúče vystaviteľa ({issuer}): {issuerCount}. Kľúče platformy ({platform}): {platformCount}.",
   "cryptoProof.chain.note": "Reťazec: každá verzia obsahuje hash predchádzajúcej verzie, takže zaškrtnutie znamená, že väzba na predchádzajúcu verziu je neporušená. v1 nemá predchodcu, preto pomlčka.",
   "product.rating": "Hodnotenie",
   "verifier.url": "Odkaz na DPP alebo URL manifestu",

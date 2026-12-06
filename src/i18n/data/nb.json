@@ -132,7 +132,7 @@
   "cryptoProof.downloadRowAria": "Last ned signert øyeblikksbilde for versjon {version}",
   "cryptoProof.versionsTable.caption": "Vurderinger per versjon",
   "cryptoProof.versionsCheck.summary": "Versjon v{version} er sjekket i nettleseren din. Nøkler: {count}",
-  "cryptoProof.versionsCheck.summary.twoAuthorities": "Versjon v{version} verifisert i nettleseren din. Nøkler til utstederen ({issuer}): {issuerCount}. Nøkler til {platform}: {platformCount}.",
+  "cryptoProof.versionsCheck.summary.twoAuthorities": "Versjon v{version} bekreftet i nettleseren din. Utstederens nøkler ({issuer}): {issuerCount}. Plattformens nøkler ({platform}): {platformCount}.",
   "cryptoProof.chain.note": "Kjede: hver versjon inneholder hashen til forrige versjon, så en hake her betyr at lenken til forrige versjon er intakt. v1 har ingen forgjenger, derav streken.",
   "product.rating": "Vurdering",
   "verifier.url": "DPP-lenke eller manifest-URL",

@@ -132,7 +132,7 @@
   "cryptoProof.downloadRowAria": "Laadi alla versiooni {version} allkirjastatud hetktõmmis",
   "cryptoProof.versionsTable.caption": "Otsused versioonide kaupa",
   "cryptoProof.versionsCheck.summary": "Versioon v{version} on teie brauseris kontrollitud. Võtmed: {count}",
-  "cryptoProof.versionsCheck.summary.twoAuthorities": "Versioon v{version} on teie brauseris kontrollitud. Väljastaja ({issuer}) võtmed: {issuerCount}. {platform} võtmed: {platformCount}.",
+  "cryptoProof.versionsCheck.summary.twoAuthorities": "Versioon v{version} on teie brauseris kontrollitud. Väljastaja võtmed ({issuer}): {issuerCount}. Platvormi võtmed ({platform}): {platformCount}.",
   "cryptoProof.chain.note": "Ahel: iga versioon sisaldab eelmise räsi, seega siinne linnuke tähendab, et seos eelmise versiooniga on terve. v1-l pole eelkäijat, sellest ka kriips.",
   "product.rating": "Hinnang",
   "verifier.url": "DPP link või manifesti URL",

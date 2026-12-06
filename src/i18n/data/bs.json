@@ -29,7 +29,7 @@
   "cryptoProof.chain.note": "Lanac: svaka verzija uključuje hash prethodne verzije, pa znak kvačice ovdje znači da je poveznica na prethodnu verziju neoštećena. v1 nema prethodnika, stoga je tu crtica.",
   "cryptoProof.versionOf": "Potpisana verzija {current} od {total}",
   "cryptoProof.versionsCheck.summary": "Verzija v{version} provjerena u vašem pregledniku. Ključevi: {count}",
-  "cryptoProof.versionsCheck.summary.twoAuthorities": "Verzija v{version} provjerena u vašem pregledniku. Ključevi izdavatelja ({issuer}): {issuerCount}. Ključevi {platform}-a: {platformCount}.",
+  "cryptoProof.versionsCheck.summary.twoAuthorities": "Verzija v{version} potvrđena u vašem pregledniku. Ključevi izdavatelja ({issuer}): {issuerCount}. Ključevi platforme ({platform}): {platformCount}.",
   "cryptoProof.chainPending": "Provjera dokaza snimka u vašem pregledniku...",
   "cryptoProof.noProof": "Ova verzija ne nosi potpis, pa provjera nije moguća.",
   "cryptoProof.method.https": "https",

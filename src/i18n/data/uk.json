@@ -132,7 +132,7 @@
   "cryptoProof.downloadRowAria": "Завантажити підписаний знімок для версії {version}",
   "cryptoProof.versionsTable.caption": "Вердикти за версіями",
   "cryptoProof.versionsCheck.summary": "Версія v{version} перевірена у вашому браузері. Ключі: {count}",
-  "cryptoProof.versionsCheck.summary.twoAuthorities": "Версія v{version} перевірена у вашому браузері. Ключі видавця ({issuer}): {issuerCount}. Ключі {platform}: {platformCount}.",
+  "cryptoProof.versionsCheck.summary.twoAuthorities": "Версія v{version} перевірена у вашому браузері. Ключі видавця ({issuer}): {issuerCount}. Ключі платформи ({platform}): {platformCount}.",
   "cryptoProof.chain.note": "Ланцюг: кожна версія містить хеш попередньої, тож галочка означає, що зв'язок із попередньою версією не порушено. v1 не має попередника, звідси тире.",
   "product.rating": "Оцінка",
   "verifier.url": "Посилання на DPP або URL маніфесту",

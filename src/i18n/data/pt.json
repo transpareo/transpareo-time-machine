@@ -132,7 +132,7 @@
   "cryptoProof.downloadRowAria": "Transferir o instantâneo assinado da versão {version}",
   "cryptoProof.versionsTable.caption": "Veredictos por versão",
   "cryptoProof.versionsCheck.summary": "Versão v{version} verificada no seu navegador. Chaves: {count}",
-  "cryptoProof.versionsCheck.summary.twoAuthorities": "Versão v{version} verificada no seu navegador. Chaves do emitente ({issuer}): {issuerCount}. Chaves de {platform}: {platformCount}.",
+  "cryptoProof.versionsCheck.summary.twoAuthorities": "Versão v{version} verificada no seu navegador. Chaves do emitente ({issuer}): {issuerCount}. Chaves da plataforma ({platform}): {platformCount}.",
   "cryptoProof.chain.note": "Cadeia: cada versão incorpora o hash da versão anterior, por isso uma marca aqui significa que a ligação com a versão anterior está intacta. v1 não tem predecessor, daí o travessão.",
   "product.rating": "Avaliação",
   "verifier.url": "Link do DPP ou URL do manifesto",

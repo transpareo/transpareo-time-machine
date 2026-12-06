@@ -29,7 +29,7 @@
   "cryptoProof.chain.note": "Chuỗi: mỗi phiên bản nhúng giá trị băm của phiên bản trước, nên dấu tích ở đây có nghĩa là liên kết tới phiên bản trước còn nguyên vẹn. v1 không có phiên bản trước, do đó hiển thị dấu gạch ngang.",
   "cryptoProof.versionOf": "Phiên bản đã ký số {current} trong tổng số {total}",
   "cryptoProof.versionsCheck.summary": "Phiên bản v{version} đã được xác minh trong trình duyệt của quý vị. Khóa: {count}",
-  "cryptoProof.versionsCheck.summary.twoAuthorities": "Phiên bản v{version} đã được xác minh trên trình duyệt của quý vị. Khóa của bên cấp ({issuer}): {issuerCount}. Khóa của {platform}: {platformCount}.",
+  "cryptoProof.versionsCheck.summary.twoAuthorities": "Phiên bản v{version} đã được xác minh trên trình duyệt của quý vị. Khóa của bên cấp ({issuer}): {issuerCount}. Khóa của nền tảng ({platform}): {platformCount}.",
   "cryptoProof.chainPending": "Đang xác minh bằng chứng bản chụp trong trình duyệt của bạn...",
   "cryptoProof.noProof": "Phiên bản này không mang chữ ký, nên không thể xác minh.",
   "cryptoProof.method.https": "https",

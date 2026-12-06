@@ -132,7 +132,7 @@
   "cryptoProof.downloadRowAria": "Niżżel ix-xbieha ffirmata għall-verżjoni {version}",
   "cryptoProof.versionsTable.caption": "Verdetti skont il-verżjoni",
   "cryptoProof.versionsCheck.summary": "Verżjoni v{version} ivverifikata fil-browser tiegħek. Ċwievet: {count}",
-  "cryptoProof.versionsCheck.summary.twoAuthorities": "Verżjoni v{version} iċċekkjata fil-browser tiegħek. Ċavetta tal-emittent ({issuer}): {issuerCount}. Ċavetta minn {platform}: {platformCount}.",
+  "cryptoProof.versionsCheck.summary.twoAuthorities": "Verżjoni v{version} ivverifikata fil-browser tiegħek. Ċwievet tal-emittent ({issuer}): {issuerCount}. Ċwievet tal-pjattaforma ({platform}): {platformCount}.",
   "cryptoProof.chain.note": "Katina: kull verżjoni tinkludi l-hash tal-verżjoni preċedenti, allura tikk hawn ifisser li l-link mal-verżjoni preċedenti hu intatt. v1 m'għandhiex predeċessur, għalhekk il-linja.",
   "product.rating": "Klassifikazzjoni",
   "verifier.url": "Link tad-DPP jew URL tal-manifest",

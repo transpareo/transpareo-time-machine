@@ -132,7 +132,7 @@
   "cryptoProof.downloadRowAria": "Λήψη υπογεγραμμένου στιγμιότυπου για την έκδοση {version}",
   "cryptoProof.versionsTable.caption": "Ετυμηγορίες ανά έκδοση",
   "cryptoProof.versionsCheck.summary": "Η έκδοση v{version} ελέγχθηκε στο πρόγραμμα περιήγησής σας. Κλειδιά: {count}",
-  "cryptoProof.versionsCheck.summary.twoAuthorities": "Έκδοση v{version} επαληθευμένη στον περιηγητή σας. Κλειδιά του εκδότης ({issuer}): {issuerCount}. Κλειδιά του {platform}: {platformCount}.",
+  "cryptoProof.versionsCheck.summary.twoAuthorities": "Έκδοση v{version} επαληθευμένη στον περιηγητή σας. Κλειδιά του εκδότης ({issuer}): {issuerCount}. Κλειδιά της πλατφόρμας ({platform}): {platformCount}.",
   "cryptoProof.chain.note": "Αλυσίδα: κάθε έκδοση ενσωματώνει το hash της προηγούμενης, οπότε μια ένδειξη ελέγχου εδώ σημαίνει ότι ο σύνδεσμος με την προηγούμενη έκδοση είναι ανέπαφος. Η v1 δεν έχει προκάτοχο, εξ ου και η παύλα.",
   "product.rating": "Αξιολόγηση",
   "verifier.url": "Σύνδεσμος DPP ή URL μανιφέστου",

@@ -29,7 +29,7 @@
   "cryptoProof.chain.note": "Ланч: секоја верзија го вградува хешот на претходната верзија, па ознаката ✓ овде значи дека врската до претходната верзија е нетакната. v1 нема претходник, оттука цртичката.",
   "cryptoProof.versionOf": "Потпишана верзија {current} од {total}",
   "cryptoProof.versionsCheck.summary": "Верзија v{version} верификувана во вашиот прелистувач. Клучеви: {count}",
-  "cryptoProof.versionsCheck.summary.twoAuthorities": "Верзија v{version} верификувана во вашиот прелистувач. Клучеви на издавачот ({issuer}): {issuerCount}. Клучеви на {platform}: {platformCount}.",
+  "cryptoProof.versionsCheck.summary.twoAuthorities": "Верзија v{version} верификувана во вашиот прелистувач. Клучеви на издавачот ({issuer}): {issuerCount}. Клучеви на платформата ({platform}): {platformCount}.",
   "cryptoProof.chainPending": "Проверка на доказите за снимка во вашиот прелистувач...",
   "cryptoProof.noProof": "Оваа верзија не носи потпис, па проверката не е можна.",
   "cryptoProof.method.https": "https",

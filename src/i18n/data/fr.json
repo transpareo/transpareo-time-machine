@@ -29,7 +29,7 @@
   "cryptoProof.chain.note": "Chaîne : chaque version contient le hash de la précédente ; une coche signifie que le lien à la version précédente est intact. v1 n'a pas de prédécesseur, d'où le tiret.",
   "cryptoProof.versionOf": "Version signée {current} sur {total}",
   "cryptoProof.versionsCheck.summary": "Version v{version} vérifiée dans votre navigateur. Clés : {count}",
-  "cryptoProof.versionsCheck.summary.twoAuthorities": "Version v{version} vérifiée dans votre navigateur. Clés de l’émetteur ({issuer}) : {issuerCount}. Clés de {platform} : {platformCount}.",
+  "cryptoProof.versionsCheck.summary.twoAuthorities": "Version v{version} vérifiée dans votre navigateur. Clés de l’émetteur ({issuer}) : {issuerCount}. Clés de la plateforme ({platform}) : {platformCount}.",
   "cryptoProof.chainPending": "Vérification des preuves dans votre navigateur...",
   "cryptoProof.noProof": "Cette version ne porte aucune signature, aucune vérification n'est donc possible.",
   "cryptoProof.method.https": "https",

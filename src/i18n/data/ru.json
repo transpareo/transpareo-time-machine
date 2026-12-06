@@ -132,7 +132,7 @@
   "cryptoProof.downloadRowAria": "Скачать подписанный снимок для версии {version}",
   "cryptoProof.versionsTable.caption": "Вердикты по версиям",
   "cryptoProof.versionsCheck.summary": "Версия v{version} проверена в вашем браузере. Ключи: {count}",
-  "cryptoProof.versionsCheck.summary.twoAuthorities": "Версия v{version} проверена в вашем браузере. Ключи издателя ({issuer}): {issuerCount}. Ключи {platform}: {platformCount}.",
+  "cryptoProof.versionsCheck.summary.twoAuthorities": "Версия v{version} проверена в вашем браузере. Ключи издателя ({issuer}): {issuerCount}. Ключи платформы ({platform}): {platformCount}.",
   "cryptoProof.chain.note": "Цепочка: каждая версия включает хеш предыдущей, поэтому галочка означает, что связь с предыдущей версией не нарушена. У v1 нет предшественника, отсюда тире.",
   "product.rating": "Оценка",
   "verifier.url": "Ссылка на DPP или URL манифеста",
