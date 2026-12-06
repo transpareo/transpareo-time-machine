@@ -50,7 +50,7 @@
   "epcis.recordTime": "Ώρα εγγραφής",
   "epcis.action": "Ενέργεια",
   "epcis.bizStep": "Επιχειρηματικό βήμα",
-  "epcis.disposition": "Διάθεση",
+  "epcis.disposition": "Κατάσταση",
   "epcis.epcList": "Αναγνωριστικό αντικειμένου",
   "epcis.readPoint": "Σημείο ανάγνωσης",
   "epcis.bizLocation": "Επιχειρηματική τοποθεσία",

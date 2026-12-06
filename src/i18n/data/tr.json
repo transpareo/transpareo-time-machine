@@ -50,7 +50,7 @@
   "epcis.recordTime": "Kayıt zamanı",
   "epcis.action": "Eylem",
   "epcis.bizStep": "İş adımı",
-  "epcis.disposition": "Tasarruf",
+  "epcis.disposition": "Durum",
   "epcis.epcList": "Nesne tanımlayıcı",
   "epcis.readPoint": "Okuma noktası",
   "epcis.bizLocation": "İş konumu",
