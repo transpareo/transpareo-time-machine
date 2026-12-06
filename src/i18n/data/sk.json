@@ -103,7 +103,7 @@
   "withdrawal.voided.destroyed": "Produkt bol zničený a {issuer} dňa {date} zneplatnil jeho pas.",
   "withdrawal.voided.never_shipped": "Produkt sa nikdy nedostal na trh a {issuer} dňa {date} zneplatnil jeho pas.",
   "withdrawal.voided.other": "{issuer} dňa {date} zneplatnil tento pas. Opísaný produkt už nie je v obehu.",
-  "withdrawal.superseded.title": "Tento pas nahrádza novší",
+  "withdrawal.superseded.title": "Nový pas výrobku nahrádza tento",
   "withdrawal.superseded.body": "{issuer} vydal pre tento produkt náhradný pas. Tento pas zostáva čitateľný ako záznam.",
   "withdrawal.successor": "Náhradný pas",
   "withdrawal.archived": "Archivované {date}",

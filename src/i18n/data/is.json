@@ -9,7 +9,7 @@
   "historicalView": "Sögulegt yfirlit",
   "brandbar.home": "Forsíða",
   "cryptoProof.title": "Krypótgrafískt sönnun",
-  "cryptoProof.allValid": "Allir undirskriftir gilda",
+  "cryptoProof.allValid": "Allar undirskriftir gilda",
   "cryptoProof.mismatch": "Undirskriftarmisræmi",
   "cryptoProof.snapshotsVerified": "Staðfestar útgáfur: {count}",
   "cryptoProof.manifestSignature": "Undirskrift yfirlýsingar",

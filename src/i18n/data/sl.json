@@ -63,7 +63,7 @@
   "eventType.published": "Objavljeno",
   "eventType.lifecycle_transition": "Življenjski cikel",
   "eventType.recalled": "Odpoklicano",
-  "eventType.rolled_back": "Razveljavljeno",
+  "eventType.rolled_back": "Povrnjeno",
   "eventType.registered_with_eu": "Registrirano",
   "eventType.repair": "Popravilo",
   "eventType.refurbished": "Obnovljeno",

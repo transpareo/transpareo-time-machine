@@ -189,7 +189,7 @@
   "properties.retry": "Yeniden dene",
   "auth.connecting": "Bağlanıyor…",
   "auth.signIn": "Oturum aç",
-  "boot.retired": "Bu ürün kullanımdan kaldırıldı.",
+  "boot.retired": "Bu ürün üretimden kaldırılmıştır.",
   "boot.retiredDetail": "Bu ürünün dijital ürün pasaportu artık yayımlanmıyor.",
   "boot.loadErrorGeneric": "Pasaport yüklenemedi.",
   "lightbox.title": "Ürün görseli görüntüleyici"

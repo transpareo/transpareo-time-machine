@@ -73,7 +73,7 @@
   "eventType.published": "Објављено",
   "eventType.lifecycle_transition": "Животни циклус",
   "eventType.recalled": "Опозив",
-  "eventType.rolled_back": "Поништено",
+  "eventType.rolled_back": "Враћено",
   "eventType.registered_with_eu": "Регистровано",
   "eventType.repair": "Поправка",
   "eventType.refurbished": "Реновиран",

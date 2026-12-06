@@ -63,7 +63,7 @@
   "eventType.published": "Опубліковано",
   "eventType.lifecycle_transition": "Життєвий цикл",
   "eventType.recalled": "Відкликано",
-  "eventType.rolled_back": "Скасовано",
+  "eventType.rolled_back": "Повернуто",
   "eventType.registered_with_eu": "Зареєстровано",
   "eventType.repair": "Ремонт",
   "eventType.refurbished": "Відновлено",

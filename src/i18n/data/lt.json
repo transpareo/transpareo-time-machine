@@ -189,7 +189,7 @@
   "properties.retry": "Bandyti dar kartą",
   "auth.connecting": "Jungiamasi…",
   "auth.signIn": "Prisijungti",
-  "boot.retired": "Šis produktas nebenaudojamas.",
+  "boot.retired": "Šis produktas buvo nutrauktas.",
   "boot.retiredDetail": "Šio gaminio skaitmeninis produkto pasas nebeskelbiamas.",
   "boot.loadErrorGeneric": "Nepavyko įkelti paso.",
   "lightbox.title": "Produkto vaizdų peržiūros priemonė"
