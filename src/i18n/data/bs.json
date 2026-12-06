@@ -23,7 +23,7 @@
   "cryptoProof.proofValue": "Dokazna vrijednost",
   "cryptoProof.versionsCheck": "Provjere verzije",
   "cryptoProof.verifyAll": "Provjerite sve verzije {count} ",
-  "cryptoProof.versionsTable.caption": "Presude po osnovu perverzije",
+  "cryptoProof.versionsTable.caption": "Rezultat po verziji",
   "cryptoProof.versionRow": "Verzija v{version}",
   "cryptoProof.download": "Preuzmi v{version}",
   "cryptoProof.downloadRowAria": "Preuzmite potpisanu snimku za verziju {version}",
