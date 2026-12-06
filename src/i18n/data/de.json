@@ -60,7 +60,7 @@
   "epcis.recordTime": "Aufzeichnungszeit",
   "epcis.action": "Aktion",
   "epcis.bizStep": "Geschäftsschritt",
-  "epcis.disposition": "Status",
+  "epcis.disposition": "Disposition",
   "epcis.epcList": "Objektkennung",
   "epcis.readPoint": "Lesepunkt",
   "epcis.bizLocation": "Geschäftsstandort",
