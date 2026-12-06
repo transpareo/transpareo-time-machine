@@ -25,7 +25,7 @@
   "cryptoProof.chainPending": "Ověřování důkazů ve vašem prohlížeči...",
   "cryptoProof.noProof": "Tato verze nenese žádný podpis, ověření proto není možné.",
   "cryptoProof.chain.header": "Řetězec",
-  "cryptoProof.notChecked": "nezkontrolováno",
+  "cryptoProof.notChecked": "nebylo ověřeno",
   "timeline.full.close": "Skrýt události",
   "timeline.toggle.show": "Zobrazit historii DPP",
   "timeline.toggle.hide": "Skrýt historii DPP",

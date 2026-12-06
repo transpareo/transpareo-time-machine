@@ -36,7 +36,7 @@
   "cryptoProof.noProof": "Phiên bản này không mang chữ ký, nên không thể xác minh.",
   "cryptoProof.method.https": "https",
   "cryptoProof.chain.header": "Chuỗi",
-  "cryptoProof.notChecked": "chưa kiểm tra",
+  "cryptoProof.notChecked": "chưa được kiểm tra",
   "timeline.full.close": "Ẩn sự kiện",
   "timeline.toggle.show": "Hiển thị lịch sử DPP",
   "timeline.toggle.hide": "Ẩn lịch sử DPP",

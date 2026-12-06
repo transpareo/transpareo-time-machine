@@ -36,7 +36,7 @@
   "cryptoProof.noProof": "Þessi útgáfa ber enga undirskrift svo staðfesting er ekki möguleg.",
   "cryptoProof.method.https": "https",
   "cryptoProof.chain.header": "Keti",
-  "cryptoProof.notChecked": "ekki skoðað",
+  "cryptoProof.notChecked": "ekki staðfest",
   "timeline.full.close": "Fela atburði",
   "timeline.toggle.show": "Sýna sögu DPP",
   "timeline.toggle.hide": "Fela sögu DPP",

@@ -25,7 +25,7 @@
   "cryptoProof.chainPending": "브라우저에서 증명을 검증 중...",
   "cryptoProof.noProof": "이 버전에는 서명이 없어 검증이 불가능합니다.",
   "cryptoProof.chain.header": "체인",
-  "cryptoProof.notChecked": "검사되지 않음",
+  "cryptoProof.notChecked": "검증되지 않음",
   "timeline.full.close": "이벤트 숨기기",
   "timeline.toggle.show": "DPP 기록 표시",
   "timeline.toggle.hide": "DPP 기록 숨기기",

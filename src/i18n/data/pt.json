@@ -25,7 +25,7 @@
   "cryptoProof.chainPending": "A verificar provas no seu navegador...",
   "cryptoProof.noProof": "Esta versão não carrega assinatura, pelo que a verificação não é possível.",
   "cryptoProof.chain.header": "Cadeia",
-  "cryptoProof.notChecked": "não verificado",
+  "cryptoProof.notChecked": "não verificada",
   "timeline.full.close": "Ocultar eventos",
   "timeline.toggle.show": "Mostrar histórico do DPP",
   "timeline.toggle.hide": "Ocultar histórico do DPP",

@@ -25,7 +25,7 @@
   "cryptoProof.chainPending": "Tõestuste kinnitamine teie brauseris...",
   "cryptoProof.noProof": "See versioon ei kanna allkirja, seega pole kontroll võimalik.",
   "cryptoProof.chain.header": "Ahel",
-  "cryptoProof.notChecked": "kontrollimata",
+  "cryptoProof.notChecked": "ei ole kontrollitud",
   "timeline.full.close": "Peida sündmused",
   "timeline.toggle.show": "Näita DPP ajalugu",
   "timeline.toggle.hide": "Peida DPP ajalugu",

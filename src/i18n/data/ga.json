@@ -25,7 +25,7 @@
   "cryptoProof.chainPending": "Cruthúnais á bhfíorú i do bhrabhsálaí...",
   "cryptoProof.noProof": "Níl aon síniú ar an leagan seo, mar sin ní féidir é a fhíorú.",
   "cryptoProof.chain.header": "Slabhra",
-  "cryptoProof.notChecked": "gan seiceáil",
+  "cryptoProof.notChecked": "níor seiceáladh",
   "timeline.full.close": "Folaigh imeachtaí",
   "timeline.toggle.show": "Taispeáin stair DPP",
   "timeline.toggle.hide": "Folaigh stair DPP",

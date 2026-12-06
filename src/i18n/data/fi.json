@@ -25,7 +25,7 @@
   "cryptoProof.chainPending": "Vahvistetaan todisteita selaimessasi...",
   "cryptoProof.noProof": "Tässä versiossa ei ole allekirjoitusta, joten vahvistus ei ole mahdollinen.",
   "cryptoProof.chain.header": "Ketju",
-  "cryptoProof.notChecked": "ei tarkistettu",
+  "cryptoProof.notChecked": "ei tarkastettu",
   "timeline.full.close": "Piilota tapahtumat",
   "timeline.toggle.show": "Näytä DPP-historia",
   "timeline.toggle.hide": "Piilota DPP-historia",
