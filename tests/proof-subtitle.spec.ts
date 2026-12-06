@@ -8,17 +8,20 @@
  * subtitle picks between three: the pending notice, the
  * plain key count, and the two-authorities wording that
  * counts the issuer's keys and the platform's apart and names
- * both. The naming wording fires when the keys split into
- * exactly one issuer group and one platform group, aliases
- * folded into their group; anything else keeps the plain
- * count. Every count reads one wording for one and for many,
- * in the subtitle as in the headline, the version line and
- * the verify-all button.
+ * both, each in brackets after its role. The naming wording
+ * fires when the keys split into exactly one issuer group and
+ * one platform group, aliases folded into their group;
+ * anything else keeps the plain count. Every count reads one
+ * wording for one and for many, in the subtitle as in the
+ * headline, the version line and the verify-all button.
  */
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import * as host from '../src/host';
 import { versionStates } from '../src/state';
+import { labelSet } from '../src/i18n';
+import { englishLabels, type Labels } from '../src/i18n/labels';
+import deLabels from '../src/i18n/data/de.json';
 import {
   buildChecksSubtitle, buildChainSection, proofModalOpen,
 } from '../src/components/dpp-verification-modal';
@@ -63,6 +66,10 @@ beforeEach(() => {
 });
 
 describe('buildChecksSubtitle', () => {
+  afterEach(() => {
+    labelSet.set(englishLabels);
+  });
+
   it('renders the pending notice without a state', () => {
     expect(buildChecksSubtitle(4, undefined).textContent).
       toBe('Verifying snapshot proofs in your browser...');
@@ -80,7 +87,24 @@ describe('buildChecksSubtitle', () => {
     ]);
     expect(buildChecksSubtitle(4, state).textContent).toBe(
       'Version v4 verified in your browser. '
-      + 'Keys of the issuer (Volturra Energia): 1. Keys of Transpareo: 1.',
+      + 'Keys of the issuer (Volturra Energia): 1. '
+      + 'Keys of the platform (Transpareo): 1.'
+    );
+  });
+
+  // The German goes to DeepL for the other languages, so it
+  // sets both names in brackets after their role word, where
+  // a translation hangs no ending on them.
+  it('brackets both names after their role in German', () => {
+    labelSet.set(deLabels as unknown as Labels);
+    const state = verified([
+      entry(ISS_URL, 'zIssuer'),
+      entry(PLAT_URL, 'zPlatform')
+    ]);
+    expect(buildChecksSubtitle(4, state).textContent).toBe(
+      'Version v4 in Ihrem Browser geprüft. '
+      + 'Schlüssel des Ausstellers (Volturra Energia): 1. '
+      + 'Schlüssel der Plattform (Transpareo): 1.'
     );
   });
 
@@ -94,7 +118,8 @@ describe('buildChecksSubtitle', () => {
     ]);
     expect(buildChecksSubtitle(6, state).textContent).toBe(
       'Version v6 verified in your browser. '
-      + 'Keys of the issuer (Volturra Energia): 3. Keys of Transpareo: 2.',
+      + 'Keys of the issuer (Volturra Energia): 3. '
+      + 'Keys of the platform (Transpareo): 2.'
     );
   });
 
@@ -130,7 +155,8 @@ describe('buildChecksSubtitle', () => {
     } as unknown as VersionState;
     expect(buildChecksSubtitle(4, state).textContent).toBe(
       'Version v4 verified in your browser. '
-      + 'Keys of the issuer (Volturra Energia): 1. Keys of Transpareo: 1.',
+      + 'Keys of the issuer (Volturra Energia): 1. '
+      + 'Keys of the platform (Transpareo): 1.'
     );
   });
 });

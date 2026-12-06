@@ -29,7 +29,7 @@
   "cryptoProof.chain.note": "Chain: each version embeds the previous version's hash, so a tick here means the link to the prior version is intact. v1 has no predecessor, hence the dash.",
   "cryptoProof.versionOf": "Signed version {current} of {total}",
   "cryptoProof.versionsCheck.summary": "Version v{version} verified in your browser. Keys: {count}",
-  "cryptoProof.versionsCheck.summary.twoAuthorities": "Version v{version} verified in your browser. Keys of the issuer ({issuer}): {issuerCount}. Keys of {platform}: {platformCount}.",
+  "cryptoProof.versionsCheck.summary.twoAuthorities": "Version v{version} verified in your browser. Keys of the issuer ({issuer}): {issuerCount}. Keys of the platform ({platform}): {platformCount}.",
   "cryptoProof.chainPending": "Verifying snapshot proofs in your browser...",
   "cryptoProof.noProof": "This version carries no signature, so no verification is possible.",
   "cryptoProof.method.https": "https",

@@ -56,6 +56,11 @@ and this project adheres to
   verdict set the number where no word agrees with it. The
   catalogs drop `cryptoProof.snapshotsVerifiedPlural` and
   `cryptoProof.versionsCheck.summary.one`.
+- The key count under the version checks names the
+  platform as it names the issuer, by its role with the
+  name in brackets: `Keys of the platform (Transpareo): 2.`
+  (was `Keys of Transpareo: 2.`). No translation then hangs
+  an ending on the name.
 
 ### Fixed
 

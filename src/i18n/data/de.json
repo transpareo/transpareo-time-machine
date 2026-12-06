@@ -29,7 +29,7 @@
   "cryptoProof.chain.note": "Kette: Jede Version enthält den Hash der Vorversion; ein Häkchen bedeutet, dass die Verkettung zur vorherigen Version intakt ist. v1 hat keinen Vorgänger, daher der Strich.",
   "cryptoProof.versionOf": "Signierte Version {current} von {total}",
   "cryptoProof.versionsCheck.summary": "Version v{version} in Ihrem Browser geprüft. Schlüssel: {count}",
-  "cryptoProof.versionsCheck.summary.twoAuthorities": "Version v{version} in Ihrem Browser geprüft. Schlüssel des Ausstellers ({issuer}): {issuerCount}. Schlüssel von {platform}: {platformCount}.",
+  "cryptoProof.versionsCheck.summary.twoAuthorities": "Version v{version} in Ihrem Browser geprüft. Schlüssel des Ausstellers ({issuer}): {issuerCount}. Schlüssel der Plattform ({platform}): {platformCount}.",
   "cryptoProof.chainPending": "Snapshot-Nachweise werden im Browser geprüft...",
   "cryptoProof.noProof": "Diese Version trägt keine Signatur, eine Prüfung ist daher nicht möglich.",
   "cryptoProof.method.https": "https",
