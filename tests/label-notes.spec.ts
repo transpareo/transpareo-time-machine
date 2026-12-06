@@ -23,17 +23,24 @@ function load<T>(path: string): T {
 
 type Catalog = Record<string, string>;
 
+interface LabelSet {
+  keys: string[];
+  note: string;
+}
+
 interface LabelNotes {
   notes: Record<string, string>;
   kept: Record<string, string>;
   fromEnglish: string[];
+  sets: Record<string, LabelSet>;
 }
 
 const english = load<Catalog>('../src/i18n/data/en.json');
 const german = load<Catalog>('../src/i18n/data/de.json');
-const { notes, kept, fromEnglish } =
+const { notes, kept, fromEnglish, sets } =
   load<LabelNotes>('../src/i18n/label-notes.json');
 const keys = Object.keys(english);
+const setKeys = Object.values(sets).flatMap((set) => set.keys);
 
 describe('label notes', () => {
   it('note every key of en.json', () => {
@@ -45,7 +52,8 @@ describe('label notes', () => {
     const named = [
       ...Object.keys(notes),
       ...Object.keys(kept),
-      ...fromEnglish
+      ...fromEnglish,
+      ...setKeys
     ];
     const gone = named.filter((key) => !(key in english));
     expect(gone, 'notes for gone keys').toEqual([]);
@@ -69,6 +77,44 @@ describe('label notes', () => {
       .filter(([, text]) => text.trim() === '')
       .map(([key]) => key);
     expect(blank, 'blank notes or reasons').toEqual([]);
+  });
+
+  // The labels of a set go to DeepL each with the set's note
+  // and every label of the set, so the set reads alike.
+  it('set the rating words as one set, in scale order', () => {
+    const rating = ['veryBad', 'bad', 'neutral', 'good', 'veryGood']
+      .map((step) => `rating.${step}`);
+    expect(sets.rating?.keys).toEqual(rating);
+  });
+
+  it('say something for every set', () => {
+    const blank = Object.entries(sets)
+      .filter(([, set]) => set.note.trim() === '')
+      .map(([name]) => name);
+    expect(blank, 'sets without a note').toEqual([]);
+  });
+
+  it('set each key once at most', () => {
+    const twice = setKeys
+      .filter((key, index) => setKeys.indexOf(key) !== index);
+    expect(twice, 'keys in two sets').toEqual([]);
+  });
+
+  it('set no kept key', () => {
+    const both = setKeys.filter((key) => key in kept);
+    expect(both, 'kept keys in a set').toEqual([]);
+  });
+
+  // A set travels from one language, so its siblings read
+  // in the language its context names them.
+  it('ask every key of a set from the same language', () => {
+    const split = Object.entries(sets)
+      .filter(([, set]) => {
+        const sources = set.keys.map((key) => fromEnglish.includes(key));
+        return new Set(sources).size > 1;
+      })
+      .map(([name]) => name);
+    expect(split, 'sets asked from two languages').toEqual([]);
   });
 
   // A kept label reads the same to every reader, so the two

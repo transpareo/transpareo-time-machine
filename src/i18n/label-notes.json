@@ -225,5 +225,17 @@
     "status.recycled",
     "status.end_of_life",
     "status.suspended"
-  ]
+  ],
+  "sets": {
+    "rating": {
+      "keys": [
+        "rating.veryBad",
+        "rating.bad",
+        "rating.neutral",
+        "rating.good",
+        "rating.veryGood"
+      ],
+      "note": "The five steps of the sustainability rating of a product or a component in a digital product passport, from the lowest to the highest. Each word stands alone beside a face icon, after the label Rating and a colon. Write all five in the same grammatical form, so they read as one scale."
+    }
+  }
 }
