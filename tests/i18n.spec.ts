@@ -4,7 +4,8 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * t()'s fallback chain (active catalog -> English -> the
- * key itself) and placeholder substitution, plus
+ * key itself) and placeholder substitution, which drops a
+ * sentence period the value already ends in, plus
  * detectLocale's pick order (a stored pick made under this
  * same host `lang` -> an embedder's `lang` naming an
  * available locale -> that pick made in another context ->
@@ -14,11 +15,12 @@
 
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
-  t, englishLabels, bundledLocales, type Labels,
+  t, englishLabels, bundledLocales, loadLabels, type Labels,
+  type LabelKey,
 } from '../src/i18n/labels';
 import {
   detectLocale, setHostLocale, pickLocale, nativeName, nativeNameOrNull,
-  localizedName, NATIVE_NAMES, UI_LOCALES,
+  localizedName, formatLongDate, NATIVE_NAMES, UI_LOCALES,
 } from '../src/i18n';
 
 describe('t', () => {
@@ -52,6 +54,79 @@ describe('t', () => {
     } as unknown as Labels;
     expect(t(labels, 'verifier.httpStatus', {}))
       .toBe('Antwort: {status}');
+  });
+});
+
+describe('t at the end of a sentence', () => {
+  // One label key carries every case; only the text matters.
+  const key = 'verifier.httpStatus';
+  const label = (text: string) => ({ [key]: text }) as unknown as Labels;
+
+  it('drops a period the value already ends in', () => {
+    const labels = label('{issuer} аннулировал его паспорт {date}.');
+    const vars = { issuer: 'Acme', date: '5 декабря 2026 г.' };
+    expect(t(labels, key, vars))
+      .toBe('Acme аннулировал его паспорт 5 декабря 2026 г.');
+  });
+
+  it('drops it before the next sentence too', () => {
+    const labels = label('{issuer}. Withdrawn on {date}. Gone.');
+    const vars = { issuer: 'Acme Inc.', date: '5. prosinca 2026.' };
+    expect(t(labels, key, vars))
+      .toBe('Acme Inc. Withdrawn on 5. prosinca 2026. Gone.');
+  });
+
+  it('keeps the period after a value that ends otherwise', () => {
+    expect(t(label('HTTP {status}.'), key, { status: 404 }))
+      .toBe('HTTP 404.');
+  });
+
+  it('keeps it after a closing bracket', () => {
+    const labels = label('Issued by {issuer}.');
+    expect(t(labels, key, { issuer: 'Acme (Pty Ltd.)' }))
+      .toBe('Issued by Acme (Pty Ltd.).');
+  });
+
+  it('keeps an ordinal period after a number', () => {
+    const labels = label('Aláírt {current}. verzió az {total}-ből');
+    expect(t(labels, key, { current: 2, total: 6 }))
+      .toBe('Aláírt 2. verzió az 6-ből');
+  });
+
+  it('keeps the period of an unknown placeholder', () => {
+    expect(t(label('Antwort: {status}.'), key, {}))
+      .toBe('Antwort: {status}.');
+  });
+
+  it('leaves an ellipsis after the placeholder whole', () => {
+    expect(t(label('{issuer}...'), key, { issuer: 'Acme Inc.' }))
+      .toBe('Acme Inc....');
+  });
+
+  it('keeps a period that a letter or digit follows', () => {
+    // A version number or a host name, where the period
+    // belongs to the label and ends no sentence.
+    const labels = label('{major}.0 {host}.com');
+    expect(t(labels, key, { major: 'v2.', host: 'shop.' }))
+      .toBe('v2..0 shop..com');
+  });
+
+  it('prints one period after a long date in every catalog', async () => {
+    // The long date ends in a period in bg, bs, hr, hu, lt,
+    // mk, ru, sr and uk, wherever the sentence puts it.
+    const keys = (Object.keys(englishLabels) as LabelKey[])
+      .filter((k) => englishLabels[k].includes('{date}'));
+    const doubled: string[] = [];
+    for (const locale of bundledLocales) {
+      const labels = await loadLabels(locale);
+      const date = formatLongDate('2026-12-05', locale);
+      for (const k of keys) {
+        const text = t(labels, k, { issuer: 'Acme', date });
+        if (text.includes('..')) doubled.push(`${locale} ${k}: ${text}`);
+      }
+    }
+    expect(keys.length).toBeGreaterThan(0);
+    expect(doubled).toEqual([]);
   });
 });
 

@@ -56,6 +56,11 @@ export async function loadLabels(locale: string): Promise<Labels> {
 // label set from `i18n.labels` and pass it in. Falls back
 // to English then the key itself, so a missing translation
 // never renders empty.
+//
+// A placeholder is matched with the sentence period right
+// after it, one that whitespace or the end follows, so a
+// value that ends in a period (a Russian long date, an
+// "Inc.") closes the sentence without a second one.
 export function t(
   labels: Labels,
   key: LabelKey,
@@ -63,8 +68,9 @@ export function t(
 ): string {
   const raw = labels[key] ?? englishLabels[key] ?? String(key)
   if (!vars) return raw
-  return raw.replace(/\{(\w+)\}/g, (_, name) => {
+  return raw.replace(/\{(\w+)\}(\.(?=\s|$))?/g, (_, name, stop = '') => {
     const v = vars[name]
-    return v == null ? `{${name}}` : String(v)
+    const value = v == null ? `{${name}}` : String(v)
+    return value.endsWith('.') ? value : value + stop
   })
 }

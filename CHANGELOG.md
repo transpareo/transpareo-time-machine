@@ -57,6 +57,14 @@ and this project adheres to
   catalogs drop `cryptoProof.snapshotsVerifiedPlural` and
   `cryptoProof.versionsCheck.summary.one`.
 
+### Fixed
+
+- A sentence prints one period where the value set into it
+  ends in one already. The withdrawal sentence of a voided
+  passport in Bulgarian, Macedonian, Russian and Ukrainian
+  printed two after the date (`5 декабря 2026 г..`). A date
+  shown on its own keeps its period.
+
 ## [2.30.0] - 2026-11-15
 
 ### Changed
