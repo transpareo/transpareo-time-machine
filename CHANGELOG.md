@@ -10,6 +10,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [2.31.0] - 2026-12-07
+
 ### Added
 
 - The renderer and the `<dpp-verifier>` widget verify
