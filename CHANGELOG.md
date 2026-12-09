@@ -10,6 +10,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [2.32.0] - 2026-12-09
+
 ### Added
 
 - The renderer reads DPP Manifests
