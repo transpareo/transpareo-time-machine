@@ -4,6 +4,8 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+import type { DppManifest as DppManifestDocument } from 'dpp-manifest'
+
 // Per-DPP signed manifest. Emitted by the publishing
 // side and the only artefact the SPA needs to know
 // about at boot time: it names every
@@ -30,13 +32,22 @@ export interface ManifestVersion {
   // or `registrationProof` (SECURITY.md, "No freshness
   // binding").
   readonly registeredAt?: string | null
-  readonly reason: string
-  readonly hashValue: string
+  readonly reason?: string
+  readonly hashValue?: string
   readonly hashAlgorithm?: string
   readonly hashCanonicalForm?: string
   readonly url: string
-  readonly sizeBytes: number
+  readonly sizeBytes?: number
   readonly registrationProof?: string
+
+  // Read from a DPP Manifest entry: its identity, the label
+  // it is shown under, and the SRI digest and media type of
+  // the representation the renderer reads (`url`). The
+  // number above is the entry's place in validity order.
+  readonly id?: string
+  readonly label?: string
+  readonly digestSRI?: string
+  readonly mediaType?: string
 
   // Publisher-hosted endpoint that returns the category-3
   // (private) property rows the current user is
@@ -77,6 +88,13 @@ export type DocumentSignature =
 export interface DppManifest {
   readonly '@context'?: ReadonlyArray<string>
   readonly '@type': 'DppManifest'
+
+  // Absent on the manifest the platform published before the
+  // DPP Manifest; 'dpp-manifest' on one read from that
+  // format, which then also carries the document as parsed.
+  // Its proof is judged on the document itself.
+  readonly format?: 'dpp-manifest'
+  readonly document?: DppManifestDocument
   readonly code: string
   readonly issuer: Organization
   readonly platform: Organization

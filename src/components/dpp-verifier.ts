@@ -402,6 +402,14 @@ function classify(data: unknown, artefactUrl: string): LoadedArtefact {
   if (kind === 'unknown') {
     throw new UnverifiableError(tr('verifier.notSignedArtefact'))
   }
+
+  // The renderer reads a DPP Manifest; this widget does not
+  // yet, and says so instead of judging it as something else.
+  if (kind === 'dpp-manifest') {
+    throw new UnverifiableError(
+      tr('verifier.unsupportedSuite', { suite: 'DPP Manifest' }),
+    )
+  }
   return {
     kind, artefact: data as DppManifest | SignedSnapshot, artefactUrl,
   }
@@ -450,6 +458,7 @@ async function verifyFromManifest(
   // to v1.
   const manifestSignature = await verifyManifestSignature(
     manifest as unknown as Record<string, unknown>, pins,
+    manifest.platform?.did ?? '',
   ).then((res) => res ?? ('absent' as const))
   const chain = await verifyChainFromHead(
     manifest, manifestUrl, snapshot,

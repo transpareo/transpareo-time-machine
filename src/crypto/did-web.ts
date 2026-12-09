@@ -156,6 +156,15 @@ export async function resolveMultikey(
   return { multibase, bytes: decodeMultibaseBase58(multibase) }
 }
 
+// The DID document of a did:web DID, read and cached as the
+// documents resolveMultikey reads. `bypassCache` reads it past
+// every cache, as there.
+export function readDidDocument(
+  did: string, bypassCache = false,
+): Promise<unknown> {
+  return readDocument(didWebToUrl(did), bypassCache)
+}
+
 function readDocument(
   url: string, bypassCache: boolean,
 ): Promise<ResolutionDoc> {

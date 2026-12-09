@@ -23,13 +23,15 @@ import {
 } from '@/state'
 import * as host from '@/host'
 import type {
-  DppDynamicData, SignedSnapshot, VersionState,
+  DppDynamicData, DppManifest, SignedSnapshot, VersionState,
 } from '@/archive'
 import { snapshotBody } from '@/artefact-detect'
 import {
   verifyManifestSignature, hexChainHashOfSnapshot,
 } from '@/crypto/verify'
-import type { ProofEntryResult, VerificationResult } from '@/crypto/verify'
+import type {
+  ProofEntryResult, SignatureResult, VerificationResult,
+} from '@/crypto/verify'
 import { verifySnapshotAnySuite } from '@/crypto/dispatch'
 import {
   manifestProofState, eventsProofState, dynamicDataProofState, timelineFeed,
@@ -63,10 +65,7 @@ function verifyManifest(): Promise<ArtefactSignatureState> {
   // signature) while the latter has no version list to gate.
   manifestVerifyPromise = (
     m
-      ? verifyManifestSignature(
-          m as unknown as Record<string, unknown>,
-          config.pinnedPlatformKeys,
-        ).then((res) => res ?? ('absent' as const))
+      ? manifestSignature(m).then((res) => res ?? ('absent' as const))
       : Promise.resolve(null)
   )
     .then((res) => {
@@ -93,6 +92,28 @@ function verifyManifest(): Promise<ArtefactSignatureState> {
       return errored
     })
   return manifestVerifyPromise
+}
+
+// A DPP Manifest's proof is judged on the document as read,
+// by the package that defines it, loaded as a chunk of its
+// own with the reader. On the manifest published
+// before it, every DID key of the signature must live under
+// the manifest's platform.did; one that names none binds to
+// no DID at all.
+function manifestSignature(m: DppManifest): Promise<SignatureResult | null> {
+  const document = m.document
+  if (document) {
+    return import('@/crypto/manifest-proof').then(
+      (proof) => proof.verifyDppManifestProof(
+        document, config.pinnedPlatformKeys,
+      ),
+    )
+  }
+  return verifyManifestSignature(
+    m as unknown as Record<string, unknown>,
+    config.pinnedPlatformKeys,
+    m.platform?.did ?? '',
+  )
 }
 
 // Verify the events sidecar's document-level platform
@@ -627,12 +648,14 @@ function freshRawSnapshot(
 // were tampered with) and must not paint under a green chip.
 // A version the manifest makes no claim about - the
 // single-snapshot boot, an entry without a hash - has nothing
-// to check against.
+// to check against. A DPP Manifest entry pins its bytes by
+// digest, which the host checks before it decodes them: the
+// bytes here passed it.
 async function bodyMatchesManifest(
   n: number, raw: SignedSnapshot,
 ): Promise<boolean> {
   const entry = host.manifest.peek()?.versions.find((v) => v.number === n)
-  if (!entry?.hashValue) return true
+  if (entry?.digestSRI || !entry?.hashValue) return true
   const computed = await hexChainHashOfSnapshot(raw)
   return computed === entry.hashValue
 }
@@ -779,13 +802,20 @@ export async function verifyChainLink(
       reason: `manifest has no entry for v${versionNumber - 1}`,
     }
   }
+
+  // A DPP Manifest entry pins the prior's bytes by digest,
+  // checked as they are read, so it names no chain hash to
+  // hold the claim against, and a snapshot that makes none
+  // leaves the link to the manifest's order.
+  const claim = priorEntry.digestSRI ? undefined : priorEntry.hashValue
   if (!priorVersionHash) {
+    if (priorEntry.digestSRI) return { status: 'not-applicable' }
     return {
       status: 'broken',
       reason: 'snapshot has no priorVersionHash field',
     }
   }
-  if (priorVersionHash !== priorEntry.hashValue) {
+  if (!priorEntry.digestSRI && priorVersionHash !== claim) {
     return {
       status: 'broken',
       reason: 'priorVersionHash does not match the manifest',
@@ -807,7 +837,7 @@ export async function verifyChainLink(
     }
   }
   const computed = await hexChainHashOfSnapshot(prior)
-  if (computed !== priorEntry.hashValue) {
+  if (!priorEntry.digestSRI && computed !== claim) {
     return {
       status: 'broken',
       reason: `v${priorVersion} body does not hash to the manifest claim`,

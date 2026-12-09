@@ -17,10 +17,11 @@
  * SHA-384 for P-384. The document is the unsecured body,
  * its one integrity wrapper removed; the proofConfig is the
  * proof options minus `proofValue`, carrying the document's
- * `@context`.
+ * `@context`. JCS (RFC 8785) itself is the dpp-manifest
+ * package's, which the DPP Manifest reader runs on too.
  */
 
-import { canonicalize } from './jcs'
+import { canonicalize } from 'dpp-manifest'
 import type { KeyCurve, MultikeyType } from './did-web'
 
 export const EDDSA_JCS_2022 = 'eddsa-jcs-2022'

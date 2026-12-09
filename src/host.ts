@@ -15,7 +15,9 @@
  *
  * Fetch flow:
  *
- *   1. fetch(src) -> manifest
+ *   1. fetch(src) -> manifest: a DPP Manifest, read as
+ *      strict I-JSON by dpp-manifest-reader, or the manifest
+ *      the platform published before it
  *   2. fetch(resolve(manifest.versions[current].url, src))
  *      -> current snapshot
  *   3. fetch(resolve(manifest.epcisUrl, src))
@@ -46,11 +48,13 @@
  */
 
 import { signal } from '@/reactive/signals'
-import { readJsonResponse } from '@/fetch-json'
+import {
+  inflated, jsonOfBytes, readBytesResponse, readJsonResponse
+} from '@/fetch-json'
 import { detectArtefact, snapshotBody } from '@/artefact-detect'
 import type {
-  DppDynamicData, DppManifest, DynamicDataValue, Organization,
-  SignedSnapshot,
+  DppDynamicData, DppManifest, DynamicDataValue, ManifestVersion,
+  Organization, SignedSnapshot,
 } from '@/archive'
 import type {
   DppSnapshot, DppProduct, DppManufacturer, SnapshotImage, ImageVariant,
@@ -112,6 +116,34 @@ export const dynamicData = signal<DppDynamicData | null>(null)
 // publish and then swapping them.
 export const dynamicDataPending = signal(false)
 
+// The DPP Manifest reader, with the package code under it,
+// is a chunk of its own: the <dpp-verifier> widget shares
+// this module's chunk and never reads one. Every boot starts
+// loading it beside the boot fetch, so a DPP Manifest is read
+// the moment its bytes land; null until it has loaded.
+type Reader = typeof import('@/dpp-manifest-reader')
+let reader: Reader | null = null
+let readerLoad: Promise<Reader> | null = null
+
+export function loadDppManifestReader(): Promise<Reader> {
+  readerLoad ??= import('@/dpp-manifest-reader').then(
+    (loaded) => (reader = loaded),
+    (err: unknown) => {
+      readerLoad = null
+      throw err
+    },
+  )
+  return readerLoad
+}
+
+// The version a DPP Manifest dates to `instant` (epoch
+// milliseconds), by the package's by-date rule. Undefined
+// under the manifest published before it, with no manifest,
+// and when no version applied then.
+export function versionOnDate(instant: number): number | undefined {
+  return reader?.versionOn(manifest(), instant)
+}
+
 // URL of the manifest the SPA was booted from. Stored
 // so ensureVersionLoaded can resolve relative version
 // URLs against it later.
@@ -170,9 +202,16 @@ export async function bootFrom(src: string | null): Promise<void> {
     const url = new URL(src, srcBase).toString()
     manifestUrl = url
 
-    const data = await fetchSource(url)
+    loadDppManifestReader().catch(() => undefined)
+    const bytes = await fetchSource(url)
     if (epoch !== bootEpoch) return
-    if (detectArtefact(data) === 'manifest') {
+    const data = jsonOfBytes<unknown>(bytes)
+    const kind = detectArtefact(data)
+    if (kind === 'dpp-manifest') {
+      const { readDppManifest } = await loadDppManifestReader()
+      if (epoch !== bootEpoch) return
+      await bootFromManifest(readDppManifest(bytes), url, epoch)
+    } else if (kind === 'manifest') {
       await bootFromManifest(data as DppManifest, url, epoch)
     } else {
       bootFromSnapshot(data as SignedSnapshot, url)
@@ -193,11 +232,9 @@ async function bootFromManifest(
   manifest.set(m)
   currentVersion.set(m.currentVersion)
 
-  const currentVersionUrl = resolveReference(
-    m.versions.find((v) => v.number === m.currentVersion)?.url,
-    base
-  )
-  if (!currentVersionUrl) {
+  const entry = m.versions.find((v) => v.number === m.currentVersion)
+  const currentVersionUrl = resolveReference(entry?.url, base)
+  if (!entry || !currentVersionUrl) {
     throw new Error('manifest is missing the current version URL')
   }
 
@@ -210,9 +247,9 @@ async function bootFromManifest(
   const feed = fetchEventsFeed(resolveReference(m.epcisUrl, base), epoch)
   const dynamicUrl = resolveReference(m.dynamicDataUrl, base)
   if (dynamicUrl) fetchDynamicData(dynamicUrl, epoch)
-  const current = await fetchJson<SignedSnapshot>(currentVersionUrl)
+  const current = await readVersion(entry, currentVersionUrl, 'default')
   if (epoch !== bootEpoch) return
-  storeSnapshot(current, currentVersionUrl)
+  storeSnapshot(current, currentVersionUrl, entry.number)
 
   // A link into one event is a request for the timeline
   // itself. Mounting before the feed lands would render the
@@ -335,12 +372,12 @@ const FETCH_TIMEOUT_MS = 15_000
 const ACCEPT_JSON = 'application/ld+json, application/json'
 
 // Fetch the boot source, either a DPP manifest or a single
-// signed snapshot. 404/410 means the resource is gone (the
-// boot caller maps it to the 'retired' load state) for both
-// shapes; the shape is then detected by `detectArtefact`.
-async function fetchSource(
-  url: string,
-): Promise<DppManifest | SignedSnapshot> {
+// signed snapshot, as bytes. 404/410 means the resource is
+// gone (the boot caller maps it to the 'retired' load state)
+// for both shapes; the shape is then detected by
+// `detectArtefact`, and a DPP Manifest is read from the bytes
+// themselves.
+async function fetchSource(url: string): Promise<Uint8Array> {
   // 'no-cache' revalidates the boot artefact instead of
   // trusting a stale HTTP-cache copy: the manifest is the
   // trust anchor for the whole version list, and a lingering
@@ -360,7 +397,7 @@ async function fetchSource(
   if (!res.ok) {
     throw new Error(`HTTP ${res.status} fetching ${url}`)
   }
-  return readJsonResponse<DppManifest | SignedSnapshot>(res)
+  return readBytesResponse(res)
 }
 
 export interface SnapshotFetchOptions {
@@ -395,7 +432,7 @@ export async function fetchSnapshot(
 
   const mode = options.reload ? 'reload' : 'default'
   const priority = options.background ? 'low' : 'auto'
-  const raw = await fetchJson<SignedSnapshot>(url, mode, priority)
+  const raw = await readVersion(entry, url, mode, priority)
 
   // A reboot landed while this fetch was in flight: the
   // bytes belong to the previous DPP and must not enter
@@ -408,7 +445,45 @@ export async function fetchSnapshot(
   if (!options.reload && rawSnapshots.peek()[versionNumber]) {
     return snapshots.peek()[versionNumber] ?? null
   }
-  return storeSnapshot(raw, url)
+  return storeSnapshot(raw, url, versionNumber)
+}
+
+// One version's snapshot. An entry that carries a digest has
+// its bytes checked against it before they are decoded; a
+// read from the HTTP cache that misses is read again from
+// the origin, and bytes the origin serves that miss too fail
+// the read. Header-less gzip passes when either the bytes as
+// served or what they inflate to carry the digest.
+async function readVersion(
+  entry: ManifestVersion, url: string, cache: RequestCache,
+  priority: RequestPriority = 'auto',
+): Promise<SignedSnapshot> {
+  const sri = entry.digestSRI
+  if (!sri) return fetchJson<SignedSnapshot>(url, cache, priority)
+  const first = await fetchDigested(url, sri, cache, priority)
+  const bytes = first ?? (cache === 'reload'
+    ? undefined
+    : await fetchDigested(url, sri, 'reload', priority))
+  if (!bytes) {
+    throw new Error(
+      `v${entry.label ?? entry.number} bytes do not match the manifest`
+    )
+  }
+  return jsonOfBytes<SignedSnapshot>(bytes)
+}
+
+// The bytes at `url` when they carry `sri`, inflated when
+// they came as gzip; undefined when they do not.
+async function fetchDigested(
+  url: string, sri: string, cache: RequestCache, priority: RequestPriority,
+): Promise<Uint8Array | undefined> {
+  const { checkDigest } = await loadDppManifestReader()
+  const res = await fetchArtefact(url, cache, priority)
+  const served = new Uint8Array(await res.arrayBuffer())
+  if (await checkDigest(served, sri)) return inflated(served)
+  const bytes = await inflated(served)
+  if (bytes !== served && await checkDigest(bytes, sri)) return bytes
+  return undefined
 }
 
 // Cache one fetched snapshot in both representations: the
@@ -416,13 +491,20 @@ export async function fetchSnapshot(
 // adapted render model the rendering layer reads. `url` is
 // where the snapshot was read from: the base its own
 // relative references resolve against.
-function storeSnapshot(raw: SignedSnapshot, url: string): DppSnapshot {
+//
+// Under a manifest both caches are keyed by the entry the
+// snapshot was read for, whatever the bytes say of
+// themselves. A lone snapshot is keyed by the model version:
+// a VC snapshot carries its version under credentialSubject,
+// so raw.version is absent and only the adapted model has it
+// resolved.
+function storeSnapshot(
+  raw: SignedSnapshot, url: string, entry?: number,
+): DppSnapshot {
   const model = toRenderModel(raw, url)
-  // Key both caches by the model version: a VC snapshot
-  // carries its version under credentialSubject, so raw.version
-  // is absent and only the adapted model has it resolved.
-  rawSnapshots.update((cache) => ({ ...cache, [model.version]: raw }))
-  snapshots.update((cache) => ({ ...cache, [model.version]: model }))
+  const key = entry ?? model.version
+  rawSnapshots.update((cache) => ({ ...cache, [key]: raw }))
+  snapshots.update((cache) => ({ ...cache, [key]: model }))
   return model
 }
 
@@ -938,6 +1020,12 @@ async function fetchJson<T>(
   url: string, cache: RequestCache = 'default',
   priority: RequestPriority = 'auto',
 ): Promise<T> {
+  return readJsonResponse<T>(await fetchArtefact(url, cache, priority))
+}
+
+async function fetchArtefact(
+  url: string, cache: RequestCache, priority: RequestPriority,
+): Promise<Response> {
   const res = await fetch(url, {
     credentials: credentialsFor(url),
     cache,
@@ -948,5 +1036,5 @@ async function fetchJson<T>(
   if (!res.ok) {
     throw new Error(`HTTP ${res.status} fetching ${url}`)
   }
-  return readJsonResponse<T>(res)
+  return res
 }

@@ -26,7 +26,7 @@
 import {
   describe, it, expect, afterEach, vi,
 } from 'vitest';
-import { canonicalize } from '../src/crypto/jcs';
+import { canonicalize } from 'dpp-manifest';
 import { encodeMultibaseBase58 } from '../src/crypto/multibase';
 import {
   proofConfig, unsecuredDocument, joinHashes,

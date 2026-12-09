@@ -127,7 +127,10 @@ describe('t at the end of a sentence', () => {
     }
     expect(keys.length).toBeGreaterThan(0);
     expect(doubled).toEqual([]);
-  });
+
+  // It imports every bundled catalog: half a second alone,
+  // past the 5 s default beside the full parallel suite.
+  }, 20_000);
 });
 
 describe('nativeName', () => {

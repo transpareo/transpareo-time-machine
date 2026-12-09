@@ -50,7 +50,7 @@ import {
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { canonicalize } from '../../src/crypto/jcs.ts';
+import { canonicalize } from 'dpp-manifest';
 import { encodeMultibaseBase58 } from '../../src/crypto/multibase.ts';
 import {
   proofConfig, unsecuredDocument, ECDSA_JCS_2019, EDDSA_JCS_2022,

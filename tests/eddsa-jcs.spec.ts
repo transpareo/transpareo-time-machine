@@ -15,7 +15,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { canonicalize } from '../src/crypto/jcs';
+import { canonicalize } from 'dpp-manifest';
 import { decodeMultibaseBase58 } from '../src/crypto/multibase';
 import {
   proofConfig, joinHashes, unsecuredDocument,

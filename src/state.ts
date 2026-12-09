@@ -32,6 +32,7 @@ import {
   type EpcisDocument, type EpcisObjectEvent
 } from '@/epcis'
 import type { SignatureResult } from '@/crypto/verify'
+import { verdictIdentity } from '@/verifier-verdict'
 
 // ---- Active archive (manifest is the entry-point
 // artefact; events sidecar and EPCIS document are
@@ -211,7 +212,10 @@ export const latestVersion = computed(() => host.currentVersion())
 // back through the timeline to the most recent publication
 // AT or before the event's timestamp. That's the DPP state
 // as it stood when the inspection happened, not whatever
-// the newest publication happens to be today.
+// the newest publication happens to be today. A DPP
+// Manifest dates its versions itself, so under one the
+// package's by-date rule answers first and the walk back
+// only where it finds no version.
 //
 // One rule behind every reading of "which version is on
 // screen": the rendered snapshot, the chip's verdict, the
@@ -222,8 +226,11 @@ function versionForEvent(ev: DppEvent | null): number {
   if (!ev) return latestVersion()
   if (ev.versionNumber != null) return ev.versionNumber
 
-  const list = sortedEvents()
   const at = eventTime(ev.occurredAt)
+  const dated = host.versionOnDate(at)
+  if (dated !== undefined) return dated
+
+  const list = sortedEvents()
   for (let i = list.length - 1; i >= 0; i--) {
     const e = list[i]
     if (
@@ -399,6 +406,24 @@ export const verifyResult = computed<
     return 'unverifiable'
   }
   return state?.status ?? 'pending'
+})
+
+// Whether the verified active version may carry the
+// platform's name: its identity tier (verifier-verdict) is
+// 'pinned' or 'bound'. A name the snapshot merely claims
+// earns nothing. The manifest signature counts while one is
+// judged; a passport without a manifest has none to judge.
+export const platformNamed = computed<boolean>(() => {
+  const state = versionStates()[activeVersionNumber()]
+  if (state?.status !== 'verified') return false
+  const proof = manifestProofState()
+  const judged = proof === 'pending' ? 'absent' : proof
+  const signature = manifest() == null ? null : judged
+  const tier = verdictIdentity(
+    state.result, config.pinnedPlatformKeys, signature,
+    activePlatform().did, host.getManifestUrl() ?? ''
+  )
+  return tier !== 'unconfirmed'
 })
 
 // ---- Available locales for the language picker. In

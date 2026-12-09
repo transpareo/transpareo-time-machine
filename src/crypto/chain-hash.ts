@@ -22,7 +22,7 @@
  * chosen per snapshot.
  */
 
-import { canonicalize } from './jcs'
+import { canonicalize } from 'dpp-manifest'
 import {
   canonicalize as canonicalizeRdfc, hashNQuads,
 } from './rdfc'

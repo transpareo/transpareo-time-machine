@@ -30,21 +30,33 @@ export async function readJsonResponse<T>(res: Response): Promise<T> {
 // (the verifier widget accepts both a JSON manifest and an
 // HTML passport page on one input).
 export async function readTextResponse(res: Response): Promise<string> {
-  const buf = await res.arrayBuffer()
-  return isGzip(buf)
-    ? gunzip(buf)
-    : new TextDecoder().decode(buf)
+  return new TextDecoder().decode(await readBytesResponse(res))
+}
+
+// The body as bytes, inflated when it came as header-less
+// gzip: what a reader that parses bytes itself is handed.
+export async function readBytesResponse(res: Response): Promise<Uint8Array> {
+  return inflated(new Uint8Array(await res.arrayBuffer()))
+}
+
+// The bytes as JSON, read the way readJsonResponse reads a
+// body.
+export function jsonOfBytes<T>(bytes: Uint8Array): T {
+  return JSON.parse(new TextDecoder().decode(bytes)) as T
+}
+
+// The bytes, or what they inflate to when they are gzip.
+export function inflated(bytes: Uint8Array): Promise<Uint8Array> {
+  return isGzip(bytes) ? gunzip(bytes) : Promise.resolve(bytes)
 }
 
 // gzip streams start with the magic bytes 0x1f 0x8b.
-function isGzip(buf: ArrayBuffer): boolean {
-  if (buf.byteLength < 2) return false
-  const head = new Uint8Array(buf, 0, 2)
-  return head[0] === 0x1f && head[1] === 0x8b
+export function isGzip(bytes: Uint8Array): boolean {
+  return bytes.byteLength >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b
 }
 
-async function gunzip(buf: ArrayBuffer): Promise<string> {
-  const stream = new Response(buf).body!
+async function gunzip(bytes: Uint8Array): Promise<Uint8Array> {
+  const stream = new Response(bytes as BodyInit).body!
     .pipeThrough(new DecompressionStream('gzip'))
   const reader = stream.getReader()
   const chunks: Uint8Array[] = []
@@ -67,5 +79,5 @@ async function gunzip(buf: ArrayBuffer): Promise<string> {
     joined.set(chunk, offset)
     offset += chunk.byteLength
   }
-  return new TextDecoder().decode(joined)
+  return joined
 }

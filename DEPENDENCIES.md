@@ -1,18 +1,19 @@
 # Dependencies
 
-This renderer ships with **zero runtime npm dependencies**.
-`package.json` declares no `dependencies` block: nothing in
-`dependencies` is pulled into the browser bundle. Everything
-the Transpareo Time Machine needs at runtime is either written
-in this repo or provided by the platform (WebCrypto, the DOM,
-`fetch`).
+`package.json` declares no `dependencies` block: an embedder
+installing this package installs nothing else. Everything the
+Transpareo Time Machine needs at runtime is written in this
+repo, provided by the platform (WebCrypto, the DOM, `fetch`),
+or bundled into the built files by the build.
 
-The one piece of third-party code that reaches end users is
-vendored in-tree, not installed from npm (see below). The
-icon sprite additionally carries third-party artwork
-(font-glyph conversions; per-set attribution in
-THIRD-PARTY-LICENSES.md). Every other package is a build-
-or test-time tool listed under `devDependencies`.
+Two pieces of third-party code reach end users (see below):
+noble-ed25519, vendored in-tree, and the dpp-manifest
+package, installed from npm at an exact version and bundled,
+which is why it is listed under `devDependencies` with the
+build tools. The icon sprite additionally carries
+third-party artwork (font-glyph conversions; per-set
+attribution in THIRD-PARTY-LICENSES.md). Every other package
+is a build- or test-time tool.
 
 Each entry below states why the dependency exists and what
 removing it would cost. If a dependency cannot answer "what
@@ -39,18 +40,42 @@ breaks if this is gone", it should not be here.
   browsers lacking native Ed25519, silently downgrading the
   passport's authenticity guarantees.
 
+## Bundled runtime code (ships to users)
+
+### dpp-manifest
+
+- **What:** the reference implementation of the DPP Manifest
+  format (https://w3id.org/dpp-manifest/v1), pinned at
+  exactly 0.10.0. Transpareo AG publishes it, open source.
+- **License:** Apache-2.0; its license text and NOTICE ship
+  in THIRD-PARTY-LICENSES.md.
+- **Used by:** `src/dpp-manifest-reader.ts` (strict I-JSON
+  parsing, validation, the current version and the by-date
+  lookup), `src/host.ts` (each version's SHA-384 digest,
+  checked before its bytes are decoded),
+  `src/crypto/manifest-proof.ts` (the ecdsa-jcs-2019 proof
+  and its binding to the signer) and the JCS proof suites
+  (`canonicalize`, RFC 8785). The reader and the proof check
+  load as chunks of their own, so the `<dpp-verifier>`
+  widget never downloads them.
+- **Why installed from npm:** it is the format's own
+  implementation, run against the format's own test vectors
+  (`tests/dpp-manifest-*.spec.ts`, `tests/jcs.spec.ts`), so
+  the renderer reads a manifest exactly as the specification
+  and every other reader do. The exact pin and the lockfile
+  integrity hash fix the audited version.
+- **Cost of removal:** no DPP Manifest could be read, and the
+  JCS suites would need a canonicalizer of their own again.
+
 ## Specifications implemented in-house
 
-Two pieces of the proof flow are original implementations
-of public specifications, not imported code:
+One piece of the proof flow implements a public
+specification in this repo:
 
 - `src/crypto/multibase.ts` implements multibase base58btc
   (the `z`-prefix variant of the IETF multiformats draft,
   Bitcoin alphabet, no checksum), used for Multikey public
   keys and `proofValue` strings.
-- `src/crypto/jcs.ts` implements RFC 8785 (JSON
-  Canonicalization Scheme), the canonical form the
-  signatures are computed over.
 
 ## Build & bundling
 

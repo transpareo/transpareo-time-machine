@@ -4,16 +4,46 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * RFC 8785 (JSON Canonicalization Scheme) coverage for
- * the canonicalizer at src/crypto/jcs.ts. The exact byte
- * output of this module is the input both the seed signer
- * and the in-browser verifier hash, so any drift here
+ * the canonicalizer the renderer takes from the dpp-manifest
+ * package. Its exact byte output is the input both the seed
+ * signer and the in-browser verifier hash, so any drift here
  * silently breaks every signature in the wild. Tests are
  * organised around the failure modes that would not be
- * caught by `tsc`.
+ * caught by `tsc`, and the package's own canonicalization
+ * vectors run beside them.
  */
 
 import { describe, expect, it } from 'vitest';
-import { canonicalize } from '../src/crypto/jcs';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import { canonicalize } from 'dpp-manifest';
+
+// The package root, above dist/core/index.js.
+const PACKAGE = join(
+  dirname(createRequire(import.meta.url).resolve('dpp-manifest')), '../..',
+);
+
+interface CanonicalCase {
+  readonly id: string;
+  readonly op: string;
+  readonly file: string;
+  readonly expected: { readonly canonical: string };
+}
+
+const VECTORS = (JSON.parse(
+  readFileSync(join(PACKAGE, 'vectors/cases.json'), 'utf8'),
+) as { cases: CanonicalCase[] }).cases
+  .filter((c) => c.op === 'canonicalize');
+
+describe('canonicalize: the package vectors', () => {
+  it.each(VECTORS.map((c) => [c.id, c] as const))('%s', (_id, c) => {
+    const value: unknown = JSON.parse(
+      readFileSync(join(PACKAGE, c.file), 'utf8'),
+    );
+    expect(canonicalize(value)).toBe(c.expected.canonical);
+  });
+});
 
 describe('canonicalize: primitives', () => {
   it('serializes null', () => {
@@ -42,9 +72,9 @@ describe('canonicalize: primitives', () => {
   });
 
   it('rejects non-finite numbers', () => {
-    expect(() => canonicalize(NaN)).toThrow(/non-finite/);
-    expect(() => canonicalize(Infinity)).toThrow(/non-finite/);
-    expect(() => canonicalize(-Infinity)).toThrow(/non-finite/);
+    expect(() => canonicalize(NaN)).toThrow(/no JSON value/);
+    expect(() => canonicalize(Infinity)).toThrow(/no JSON value/);
+    expect(() => canonicalize(-Infinity)).toThrow(/no JSON value/);
   });
 
   it('serializes ASCII strings via JSON.stringify', () => {
@@ -84,7 +114,7 @@ describe('canonicalize: arrays', () => {
 
   it('rejects undefined in array position', () => {
     expect(() => canonicalize([1, undefined, 3]))
-      .toThrow(/undefined in array/);
+      .toThrow(/no JSON value: undefined/);
   });
 
   it('canonicalizes nested values inside arrays', () => {
@@ -129,9 +159,16 @@ describe('canonicalize: objects', () => {
     expect(out).toBe('{"z":2,"🦀":1}');
   });
 
-  it('skips undefined object values', () => {
-    expect(canonicalize({ a: 1, b: undefined, c: 3 }))
-      .toBe('{"a":1,"c":3}');
+  // JSON holds no undefined: a member set to it is a fault
+  // of the caller, refused before any bytes are hashed.
+  it('refuses an undefined object value', () => {
+    expect(() => canonicalize({ a: 1, b: undefined, c: 3 }))
+      .toThrow(/no JSON value: undefined/);
+  });
+
+  it('refuses a string with a lone surrogate', () => {
+    expect(() => canonicalize({ a: '\ud800' }))
+      .toThrow(/lone surrogate/);
   });
 
   it('separates pairs with a single colon and comma', () => {
@@ -175,14 +212,14 @@ describe('canonicalize: snapshot proof invariant', () => {
 
 describe('canonicalize: invalid input types', () => {
   it('throws on bigint', () => {
-    expect(() => canonicalize(BigInt(1))).toThrow(/unsupported/);
+    expect(() => canonicalize(BigInt(1))).toThrow(/no JSON value/);
   });
 
   it('throws on symbol', () => {
-    expect(() => canonicalize(Symbol('x'))).toThrow(/unsupported/);
+    expect(() => canonicalize(Symbol('x'))).toThrow(/no JSON value/);
   });
 
   it('throws on function', () => {
-    expect(() => canonicalize(() => 1)).toThrow(/unsupported/);
+    expect(() => canonicalize(() => 1)).toThrow(/no JSON value/);
   });
 });

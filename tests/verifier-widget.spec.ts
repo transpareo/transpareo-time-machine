@@ -232,6 +232,31 @@ describe('dpp-verifier: the current version against the manifest', () => {
   })
 })
 
+describe('dpp-verifier: the manifest signer', () => {
+  // Unbound, the attacker's key document would simply not be
+  // found, and an unreachable key is tolerated.
+  it('fails a manifest signed under another DID than platform.did', async () => {
+    stubFetch({
+      signature: {
+        type: 'DataIntegrityProof',
+        cryptosuite: 'ecdsa-jcs-2019',
+        created: '2026-05-01T12:00:00Z',
+        verificationMethod: 'did:web:attacker.example#key-1',
+        proofPurpose: 'assertionMethod',
+
+        // 96 zero bytes: a P-384 length, so only the key
+        // decides.
+        proofValue: `z${'1'.repeat(96)}`
+      }
+    })
+    const widget = await mountWidget()
+    const card = widget.shadowRoot?.querySelector('.verifier-card')
+    expect(card?.className).toContain('verdict-unauthenticated')
+    expect(card?.querySelector('.verifier-verdict')?.textContent).
+      toBe('Manifest signature did not verify')
+  })
+})
+
 // The widget verifies strictly: every proof in a suite it
 // checks must verify, and an eddsa-jcs set must also carry
 // two distinct keys, the rule the chip holds it to.
@@ -391,6 +416,18 @@ describe('dpp-verifier: lone snapshot input', () => {
     expect(widget.shadowRoot?.querySelector('.verifier-unverifiable')).
       not.toBeNull()
     expect(widget.shadowRoot?.querySelector('.verifier-error')).toBeNull()
+  })
+
+  it('names a DPP Manifest as a format it does not check', async () => {
+    vi.stubGlobal('fetch', async () => json({
+      '@context': ['https://w3id.org/dpp-manifest/v1'],
+      type: 'DppManifest',
+      versions: []
+    }))
+    const widget = await mountWidget()
+    const notice = widget.shadowRoot?.querySelector('.verifier-unverifiable')
+    expect(notice?.textContent).toContain('DPP Manifest')
+    expect(widget.shadowRoot?.querySelector('.verifier-card')).toBeNull()
   })
 
   it('renders the notice for a page with no signed reference', async () => {

@@ -70,7 +70,7 @@ Point `src` at it and the timeline lights up:
 
 ```html
 <transpareo-time-machine
-  src="https://example.com/01/09524000059109/manifest.json">
+  src="https://example.com/01/09524000059109/dpp-manifest.json">
 </transpareo-time-machine>
 ```
 
@@ -114,10 +114,12 @@ instead:
   key. Pin a platform key to bind it. Strict mode, which
   the `<dpp-verifier>` widget runs, also requires every
   entry to verify.
-- Ships **zero runtime dependencies**. The reactive
-  runtime, the JCS canonicalizer, the multibase
-  decoder, and the in-browser verifier are all
-  vendored under `src/` and total under 4000 lines.
+- Installs **no runtime dependencies**. The reactive
+  runtime, the multibase decoder and the in-browser
+  verifiers are written under `src/`; the DPP Manifest
+  reader and the JCS canonicalizer come from the
+  open-source `dpp-manifest` package, which the build
+  bundles at an exact version.
 - Embeds as a **single custom element** with one
   attribute (`src`). No build step required for the
   host page; see "Using it in a host page" below.
@@ -441,6 +443,63 @@ Field notes:
   itself as verified. It covers the withdrawal fields
   above like any other.
 
+### The DPP Manifest
+
+`src` may also name a DPP Manifest, the open format
+(https://w3id.org/dpp-manifest/v1, the `dpp-manifest`
+package) the platform moves its version lists to. The
+renderer reads it with the package, which the build bundles
+at an exact version:
+
+- The bytes are read as strict I-JSON. A `@context` that
+  does not start with `https://w3id.org/dpp-manifest/v1`,
+  or a document that breaks a rule of the specification,
+  fails the boot with a message naming the context or the
+  rules.
+- Entries stand in the order their versions applied. Where
+  every `id` is a whole number, as the platform writes
+  them, that number is the version's number, the one the
+  snapshots, their chain and the events name; otherwise a
+  version is numbered by its place. Its `label`, else its
+  `id`, is what it is shown as. The renderer reads the first public
+  representation in `application/ld+json`, else
+  `application/json`.
+- Every version's bytes must carry the SHA-384 `digestSRI`
+  its representation names, checked before they are decoded.
+  Bytes from the HTTP cache that miss are read again from
+  the origin; bytes that miss there too fail the version, and
+  fail the boot when it is the current one.
+- The current version is the one the package's lookup finds
+  at the manifest's `asOf`; where none is in force, the last
+  entry. An event that published no version shows the
+  version the package's by-date rule finds at its date.
+- The `proof` (`ecdsa-jcs-2019`) is judged by the package:
+  the key from the signer's `did:web` document, or one of
+  the pinned platform keys, and every DID key bound to
+  `signer.id`. The signer is the passport's platform.
+- Withdrawal reads from the manifest's `withdrawn` and
+  `replacedBy`.
+- The passport fields the format leaves to its extensions
+  come from the Transpareo extension, under
+  `https://transpareo.com/vocab/dpp-manifest/v1`:
+  `code`, `issuer`, `availableLocales`, `epcisUrl`,
+  `dynamicDataUrl` and `supersededBy` on the manifest,
+  `reason` and `privateProperties` on an entry. The other
+  members the platform writes there (`lastUpdate`,
+  `registryIdentifier`, `supersedes`, and the vault and
+  registry fields of an entry) are not read. Without the
+  extension the passport is named by its
+  `digitalProductPassportId`.
+- An unsigned manifest, the operator preview, may name the
+  unpublished draft in the extension as
+  `preview: { number, url }`. The draft then follows the
+  published versions and opens as the current one; its
+  snapshot is read as served, with no digest. A signed
+  manifest's `preview` is ignored.
+
+The `<dpp-verifier>` widget does not read DPP Manifests yet:
+it names the format as one it does not check.
+
 ## Using it in a host page
 
 Three supported integration modes. Pick the one that
@@ -458,7 +517,7 @@ ordering risk:
         src="https://unpkg.com/transpareo-time-machine@2.31.0/dist-embed/embed.js"></script>
 
 <transpareo-time-machine
-  src="https://cdn.example.com/acme/01/09524000059109/manifest.json">
+  src="https://cdn.example.com/acme/01/09524000059109/dpp-manifest.json">
 </transpareo-time-machine>
 ```
 
@@ -476,7 +535,7 @@ ships neither (see "Icons"):
 
 ```html
 <transpareo-time-machine
-  src="https://cdn.example.com/acme/01/09524000059109/manifest.json"
+  src="https://cdn.example.com/acme/01/09524000059109/dpp-manifest.json"
   icons-src="https://cdn.example.com/acme/icons.svg">
 </transpareo-time-machine>
 ```
@@ -661,13 +720,17 @@ npm run build:all
 #   dist/locales/*.js             (shared code, plus the chunks
 #                                  loaded on demand: the
 #                                  verifier widget for verifier
-#                                  mode, the Ed25519 fallback)
+#                                  mode, the Ed25519 fallback,
+#                                  the DPP Manifest reader and
+#                                  its proof check)
 #
 # Embed delivery (one JS file, CSS inlined, script-tag
 # friendly):
 #   dist-embed/embed.js
 #   dist-embed/<lc>.js            (lazy locale chunks;
 #                                  English is in the main file)
+#   dist-embed/*.js               (the same on-demand chunks
+#                                  as the lib delivery)
 #
 # Copy whichever delivery matches your host's CSS
 # pipeline to your static host. The lib delivery
@@ -752,7 +815,7 @@ default, whatever the element before it set.
 
 | Attribute | Required | Effect |
 |-----------|----------|--------|
-| `src` | yes | URL of the DPP manifest, of a single signed snapshot, or the passport URL of a publisher that serves JSON via content negotiation. A root path (`/acme/dpp/demo-2026-t001/manifest.json`) resolves against `asset-host` when the page sets it; otherwise a relative `src` resolves against `document.location`. Changing the attribute live triggers a re-fetch. Absent or empty, the element boots no passport and shows its loading shell, whether it loads that way or loses its `src` later. |
+| `src` | yes | URL of the DPP manifest, of a single signed snapshot, or the passport URL of a publisher that serves JSON via content negotiation. A root path (`/acme/dpp/demo-2026-t001/dpp-manifest.json`) resolves against `asset-host` when the page sets it; otherwise a relative `src` resolves against `document.location`. Changing the attribute live triggers a re-fetch. Absent or empty, the element boots no passport and shows its loading shell, whether it loads that way or loses its `src` later. |
 | `asset-host` | no | The origin every root path the renderer meets resolves against: a root-path `src`, the manifest's `versions[].url`, `epcisUrl` and `dynamicDataUrl`, image paths and `libraryRef`. Relative values resolve against the page, so `asset-host="/"` names the page's own origin, which is what a static archive copy sets. Absent, the origin of `src` serves. An absolute URL in a passport file stands as written, and a path relative to its document resolves against that document. A root path in a signed-in reader's login-gated rows is the exception: it resolves against the origin of the version's `privateProperties.url`, the publisher's host those rows come from. |
 | `revoked-roots-src` | no | Where the revocation list for the pinned platform keys is read at boot. Absent, `/.well-known/dpp-revoked-roots.json` on the host `asset-host` names, and on `https://transpareo.com` when the page sets no `asset-host`. `revoked-roots-src=""` disables the check. Without `pinned-platform-key` nothing is read. The renderer trusts the list on the HTTPS of the host it reads it from and compares fingerprints only; the platform's signature on the list serves auditors checking a copy offline (see SECURITY.md). |
 
@@ -778,6 +841,18 @@ question mark "Not verifiable" - nothing was judged
 either way, because the snapshot carries no proof or its
 proof names a cryptosuite this build does not ship; the
 modal states which.
+
+The chip earns the platform's name on the same identity
+tiers as the `<dpp-verifier>` banner (see below): a key
+the page pins, or signing keys served from the domain the
+platform's `did:web` declares. Signatures that verify
+under keys nothing ties to the platform read "Verified".
+The manifest signature must come from a key under the
+manifest's `platform.did`: a proof whose
+`verificationMethod` names another DID fails, also when a
+pinned key would verify it, and a manifest naming no
+platform DID fails every DID-named key. A key named by an
+HTTPS URL carries no DID and earns no name.
 
 `show-verification-mark` controls whether the chip
 renders at all:
@@ -1078,8 +1153,9 @@ document, so a proof added beside ours in a later suite
 leaves a deployed verifier's verdict as it was. A
 whole-document `signature` may hold one proof or an array.
 
-Both verifiers are hand-written and vendored under
-`src/crypto/`, with no runtime dependencies. The cached
+Both verifiers are hand-written under `src/crypto/`; the
+JCS canonicalization they hash over comes from the bundled
+`dpp-manifest` package. The cached
 JSON-LD contexts the ecdsa-sd path canonicalizes against
 (`src/contexts/`: the W3C credentials context, both editions
 of the VC context, `vc/v1` and `vc/v2`, and both editions of
@@ -1504,6 +1580,8 @@ src/
   bootstrap.ts                first-paint orchestration
   host.ts                     fetch flow (manifest -> snapshot + EPCIS
                               + dynamic data)
+  dpp-manifest-reader.ts      DPP Manifest -> manifest model (lazy chunk)
+  transpareo-extension.ts     the Transpareo extension's fields
   state.ts                    signal store + computed derivations
                               (events derive from EPCIS extensions)
   actions.ts                  mutations (focus, scrub, snapshot load + verify)
@@ -1518,10 +1596,10 @@ src/
   document-types.ts           the document-type code list
   errors.ts                   describeError() for failure messages
   crypto/
-    jcs.ts                    RFC 8785 canonicalizer
     multibase.ts              z-base-58 encode/decode
     verify.ts                 JCS proof verifier + aggregate verdict
     eddsa-jcs.ts              eddsa-jcs-2022 / ecdsa-jcs-2019 hashing
+    manifest-proof.ts         DPP Manifest proof, via dpp-manifest
     dispatch.ts               routes each proof to its cryptosuite verifier
     ecdsa-sd.ts               ecdsa-sd-2023 derived-proof verifier
     rdfc.ts                   JSON-LD to N-Quads (RDFC-1.0) for ecdsa-sd

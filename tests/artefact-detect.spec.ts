@@ -46,6 +46,23 @@ describe('detectArtefact', () => {
     expect(detectArtefact({ versions: [], proof: [PROOF] })).toBe('manifest')
   })
 
+  it('detects a DPP Manifest by its context or its type', () => {
+    const versions = [{ id: '1', validFrom: null, representations: [] }]
+    expect(detectArtefact({
+      '@context': ['https://w3id.org/dpp-manifest/v1'], versions
+    })).toBe('dpp-manifest')
+    expect(detectArtefact({ type: 'DppManifest', versions })).
+      toBe('dpp-manifest')
+  })
+
+  it('detects a DPP Manifest of an edition it cannot read', () => {
+    // The reader then names the edition, where a manifest of
+    // the older format would fail on missing fields.
+    expect(detectArtefact({
+      '@context': ['https://w3id.org/dpp-manifest/v2'], versions: []
+    })).toBe('dpp-manifest')
+  })
+
   it('rejects JSON that carries nothing signed', () => {
     expect(detectArtefact(null)).toBe('unknown')
     expect(detectArtefact('json string')).toBe('unknown')

@@ -20,7 +20,7 @@
  */
 
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import { canonicalize } from '../src/crypto/jcs'
+import { canonicalize } from 'dpp-manifest'
 import {
   encodeMultibaseBase58, decodeMultibaseBase58,
 } from '../src/crypto/multibase'
@@ -430,6 +430,52 @@ describe.each(CURVES)('a manifest signed on %s', (curve) => {
     )
 
     expect(entry).toMatchObject({ status: 'verified', pinned: true })
+  })
+
+  // A key the attacker controls verifies its own signature
+  // perfectly; only the DID it lives under tells it from the
+  // platform's. No key document is read for it, and a pin
+  // that would verify it does not rescue it.
+  it('fails a manifest whose signature key lives under another DID than platform.did', async () => {
+    const other = await makeSigner(curve)
+    const reads = serveDid({})
+    const { verifyManifestSignature } = await verifier()
+    const manifest = await signedManifest(
+      other, { verificationMethod: 'did:web:attacker.example#key-1' }
+    )
+
+    const entry = await verifyManifestSignature(
+      manifest, [other.multibase], PLATFORM_DID
+    )
+
+    expect(reads).toEqual([])
+    expect(entry).toMatchObject({ status: 'invalid', pinned: false })
+    expect(entry?.reason).toMatch(/did:web:attacker\.example/)
+    expect(artefactSignatureAcceptable(entry, undefined)).toBe(false)
+  })
+
+  it('keeps a manifest whose key lives under platform.did', async () => {
+    const ours = await makeSigner(curve)
+    serveDid({ 'key-5': ours.multibase })
+    const { verifyManifestSignature } = await verifier()
+
+    const entry = await verifyManifestSignature(
+      await signedManifest(ours), undefined, PLATFORM_DID
+    )
+
+    expect(entry).toMatchObject({ status: 'verified' })
+  })
+
+  it('fails a DID key when the manifest names no platform DID', async () => {
+    const ours = await makeSigner(curve)
+    serveDid({ 'key-5': ours.multibase })
+    const { verifyManifestSignature } = await verifier()
+
+    const entry = await verifyManifestSignature(
+      await signedManifest(ours), undefined, ''
+    )
+
+    expect(entry?.status).toBe('invalid')
   })
 
   // The identity tier tells our own platform from any other

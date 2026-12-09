@@ -10,6 +10,47 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- The renderer reads DPP Manifests
+  (https://w3id.org/dpp-manifest/v1) through the
+  `dpp-manifest` package, pinned at 0.10.0: strict I-JSON,
+  the specification's rules, each version's bytes checked
+  against its SHA-384 digest before they are decoded, the
+  current version and the version on an event's date by the
+  package's lookup, and the `ecdsa-jcs-2019` proof bound to
+  its signer. A manifest of another edition fails the boot
+  with a message naming it. Versions are numbered by their
+  ids where those are version numbers, as the platform
+  writes them, and the operator preview's unsigned draft
+  opens as the current version. Transpareo's own fields
+  come from the extension
+  `https://transpareo.com/vocab/dpp-manifest/v1`.
+  The reader loads as a chunk of
+  its own beside the boot fetch. The manifest the platform
+  published before keeps reading as it does. The
+  `<dpp-verifier>` widget names a DPP Manifest as a format
+  it does not check yet.
+
+### Changed
+
+- JCS canonicalization (RFC 8785) comes from the
+  `dpp-manifest` package. It refuses a member set to
+  undefined and a string with a lone surrogate.
+
+### Security
+
+- The manifest signature must come from a key under the
+  manifest's `platform.did`. A proof whose
+  `verificationMethod` names another DID fails before any
+  key document is read, also where a pinned key would
+  verify it, in the renderer and in the `<dpp-verifier>`
+  widget.
+- The verification chip reads "Verified by {platform}" only
+  where the identity tier earned the name: a pinned key, or
+  signing keys served from the domain the platform's
+  `did:web` declares. Otherwise it reads "Verified".
+
 ## [2.31.0] - 2026-12-07
 
 ### Added

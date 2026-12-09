@@ -9,7 +9,7 @@
  */
 
 import { LightElement } from '@/reactive/element'
-import { verifyResult, activePlatform } from '@/state'
+import { verifyResult, activePlatform, platformNamed } from '@/state'
 import { proofModalOpen } from './dpp-verification-modal'
 import { t, type LabelKey } from '@/i18n/labels'
 import { i18n } from '@/i18n'
@@ -84,12 +84,15 @@ class DppVerificationChip extends LightElement {
   }
 }
 
-// "Verified by <PlatformName>" when the manifest carries
-// a platform name; the bare "Verified" otherwise (no
-// fabricated brand attribution).
+// "Verified by <PlatformName>" when the passport names its
+// platform and the identity tier earned the name (a pinned
+// key, or keys from the platform's DID domain); the bare
+// "Verified" otherwise.
 function verifiedLabel(): string {
   const name = activePlatform().name
-  if (name) return t(i18n.labels, 'verifiedByPlatform', { name })
+  if (name && platformNamed()) {
+    return t(i18n.labels, 'verifiedByPlatform', { name })
+  }
   return t(i18n.labels, 'verified')
 }
 

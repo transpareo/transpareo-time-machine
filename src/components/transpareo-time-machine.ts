@@ -13,7 +13,7 @@
  * attribute pointing at a published DPP manifest URL:
  *
  *   <transpareo-time-machine
- *     src="https://cdn.example.com/<id>/dpp/<code>/manifest.json">
+ *     src="https://cdn.example.com/<id>/dpp/<code>/dpp-manifest.json">
  *   </transpareo-time-machine>
  *
  * On connect, the element kicks off the host module's

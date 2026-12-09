@@ -39,11 +39,20 @@ interface Budget {
 // ship. Raise it when a deliberate feature earns the bytes,
 // and say so.
 const BUDGETS: ReadonlyArray<Budget> = [
-  // 77 KB since the selective-disclosure credential verifies
-  // on P-384 beside P-256: hashes, labels and the key pairing
-  // by curve, and the dispatch that judges each proof by its
-  // own suite and lists an unknown one as not checked, with
-  // room for the ecdsa-jcs-2019 suite. 76 KB came
+  // 79 KB since the renderer reads DPP Manifests: each
+  // version's bytes checked against its digest before they
+  // are decoded, the caches keyed by entry, the boot that
+  // loads the reader beside the manifest, the chip naming
+  // the platform only where the identity tier earned it, and
+  // the manifest signature bound to platform.did. The reader
+  // and the package code under it (validation, the by-date
+  // rule, the proof check) load as chunks of their own and
+  // stay out of this count. 77 KB came when the
+  // selective-disclosure credential verified on P-384 beside
+  // P-256: hashes, labels and the key pairing by curve, and
+  // the dispatch that judges each proof by its own suite and
+  // lists an unknown one as not checked, with room for the
+  // ecdsa-jcs-2019 suite. 76 KB came
   // when every pinned file listed under Downloads: the
   // row visibility the property list and Downloads share,
   // the file tiles with their jump to the file, and the page
@@ -56,9 +65,12 @@ const BUDGETS: ReadonlyArray<Budget> = [
   // selection both cryptosuites share. It went to 73 KB for
   // model and lot passports: the walk-up band, the
   // unit-passport line, their labels and four context terms.
-  { file: 'transpareo-time-machine.js', maxGzipBytes: 77 * 1024, dir: 'dist' },
-  // 36 KB since the same P-384 credential path and per-proof
-  // dispatch, with the same room for ecdsa-jcs-2019. 35 KB
+  { file: 'transpareo-time-machine.js', maxGzipBytes: 79 * 1024, dir: 'dist' },
+  // 38 KB since the same DPP Manifest boot and checks, which
+  // the widget's shared chunk carries, and the canonicalizer
+  // that refuses a lone surrogate. 36 KB came with the same
+  // P-384 credential path and per-proof dispatch, with the
+  // same room for ecdsa-jcs-2019. 35 KB
   // came when the canonicalizer read every key of a context
   // map as JSON-LD does or rejected it: protected terms,
   // containers, the order inside one map. 34 KB came
@@ -70,15 +82,16 @@ const BUDGETS: ReadonlyArray<Budget> = [
   // the key selection above (the bundled English catalog and
   // the Transpareo context ride every entry whole), 31 KB
   // with the withdrawal sentences.
-  { file: 'dpp-verifier.js', maxGzipBytes: 36 * 1024, dir: 'dist' },
-  // 75 KB since the P-384 credential path and the per-proof
+  { file: 'dpp-verifier.js', maxGzipBytes: 38 * 1024, dir: 'dist' },
+  // 77 KB since the same DPP Manifest boot and checks. 75 KB
+  // came with the P-384 credential path and the per-proof
   // dispatch, which the embed entry carries as well, with the
   // same room for ecdsa-jcs-2019. 74 KB came when the
   // timeline showed the brand's event note: its read and the
   // card body clamping summary and note together. 73 KB came
   // with the same Downloads rework, whose stylesheet the embed
   // entry inlines as well.
-  { file: 'embed.js', maxGzipBytes: 75 * 1024, dir: 'dist-embed' },
+  { file: 'embed.js', maxGzipBytes: 77 * 1024, dir: 'dist-embed' },
 ]
 
 // Vite's lib mode emits entry + chunks; when two entry

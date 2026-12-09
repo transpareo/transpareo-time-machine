@@ -355,9 +355,17 @@ async function entryHashData(
 // does not check is left out, so a proof added in a later
 // suite changes nothing here. The one answer stands for the
 // set (see setAnswer).
+//
+// `signer` is the DID every DID key of the signature must
+// live under: the manifest's platform.did. A proof under a
+// key of another DID fails before any key is read, also
+// where a pin would verify it. A key named by an HTTPS URL
+// carries no DID; the identity tier judges those. Left out
+// for a document that declares no signer of its own.
 export async function verifyManifestSignature(
   manifest: Record<string, unknown>,
   pinnedPlatformKeys?: ReadonlyArray<string>,
+  signer?: string,
 ): Promise<SignatureResult | null> {
   // The manifest carries `signature`; the EPCIS events
   // document carries `transpareo:signature` (namespaced to
@@ -368,12 +376,38 @@ export async function verifyManifestSignature(
   const proofs: unknown[] = Array.isArray(sig) ? sig : [sig]
   const digests = documentDigests(manifest)
   const context = manifest['@context']
+  const judge = (proof: ManifestSignature, index: number) => {
+    const foreign = foreignKey(proof, index, signer)
+    if (foreign) return Promise.resolve(foreign)
+    return verifyEntry(proof, index, digests, context, pinnedPlatformKeys)
+  }
   const checked = proofs.flatMap((proof, index) => isJcsProof(proof)
-    ? [verifyEntry(proof, index, digests, context, pinnedPlatformKeys)]
+    ? [judge(proof, index)]
     : [])
   if (checked.length === 0) return UNCHECKED_SIGNATURE
   const results = await Promise.all(checked)
   return { ...setAnswer(results), proofs: results }
+}
+
+// The failed entry for a proof whose key lives under another
+// DID than the signer's, or nothing when it does not.
+function foreignKey(
+  proof: ManifestSignature, index: number, signer: string | undefined
+): ProofEntryResult | undefined {
+  const method = proof.verificationMethod
+  if (signer === undefined || !method.startsWith('did:')) return undefined
+  const did = method.split('#')[0]
+  if (did === signer) return undefined
+  return {
+    index,
+    verificationMethod: method,
+    cryptosuite: proof.cryptosuite,
+    proofValue: proof.proofValue,
+    status: 'invalid',
+    pinned: false,
+    issuerPinned: false,
+    reason: `signed under ${did}, outside the platform's ${signer || 'DID'}`
+  }
 }
 
 // A proof this module checks: an object naming a JCS suite.
@@ -400,7 +434,7 @@ const UNCHECKED_SIGNATURE: SignatureResult = {
 // proof that fails fails the set; else the proof verified
 // under a pin, else any verified one, else the first, whose
 // key host did not answer.
-function setAnswer(
+export function setAnswer(
   results: ReadonlyArray<ProofEntryResult>
 ): ProofEntryResult {
   return results.find((r) => r.status === 'invalid')
